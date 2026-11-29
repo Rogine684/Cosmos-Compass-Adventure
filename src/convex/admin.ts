@@ -1,0 +1,356 @@
+import { getAuthUserId } from "@convex-dev/auth/server";
+import { query, mutation, type MutationCtx } from "./_generated/server";
+import { v } from "convex/values";
+import type { Id } from "./_generated/dataModel";
+
+const ADMIN_EMAIL = "cosmoscompassadventure@gmail.com";
+
+async function requireAdmin(ctx: MutationCtx) {
+  const userId = await getAuthUserId(ctx);
+  if (userId === null) {
+    throw new Error("Sign in to open the admin portal.");
+  }
+  const user = await ctx.db.get(userId);
+  if (!user || user.email?.toLowerCase() !== ADMIN_EMAIL) {
+    throw new Error("Administrator access only.");
+  }
+  return user;
+}
+
+const MANILA_OFFSET_MS = 8 * 60 * 60 * 1000;
+
+/**
+ * The current calendar date in Manila time plus the epoch bounds of that day.
+ * Used so dashboard/booking views roll over at midnight Philippine time.
+ */
+function manilaDay() {
+  const today = new Date(Date.now() + MANILA_OFFSET_MS)
+    .toISOString()
+    .slice(0, 10);
+  const start = Date.parse(`${today}T00:00:00.000Z`) - MANILA_OFFSET_MS;
+  return { today, start, end: start + 86_400_000 };
+}
+
+export type DashboardRequestRow = {
+  id: Id<"bookings">;
+  reference: string;
+  guestName: string;
+  guests: number;
+  tourName: string;
+  travelDate: string;
+  slot: string;
+  bookedAt: number;
+  total: number;
+  status: string;
+};
+
+export type DashboardTransactionRow = {
+  id: Id<"bookings">;
+  reference: string;
+  guestName: string;
+  email: string;
+  tourName: string;
+  bookedAt: number;
+  guests: number;
+  status: string;
+};
+
+export type DashboardData = {
+  today: string;
+  stats: {
+    today: number;
+    confirmed: number;
+    pending: number;
+    cancelled: number;
+    complete: number;
+  };
+  requests: DashboardRequestRow[];
+  transactions: DashboardTransactionRow[];
+};
+
+export const dashboard = query({
+  args: {},
+  handler: async (ctx) => {
+    const { today, start: startOfDay, end: endOfDay } = manilaDay();
+
+    // Read only today's slice of the table instead of every booking ever made.
+    const todayRows = await ctx.db
+      .query("bookings")
+      .withIndex("by_created", (q) => q.gte("createdAt", startOfDay))
+      .take(1000);
+
+    // Only today's bookings — this resets at midnight Manila time.
+    const todayBookings = todayRows.filter((row) => row.createdAt < endOfDay);
+
+    const stats = {
+      today: todayBookings.length,
+      confirmed: todayBookings.filter((row) => row.status === "confirmed").length,
+      pending: todayBookings.filter((row) => row.status === "pending").length,
+      cancelled: todayBookings.filter((row) => row.status === "cancelled").length,
+      complete: todayBookings.filter((row) => row.status === "complete").length,
+    };
+
+    const requests: DashboardRequestRow[] = [];
+    const transactions: DashboardTransactionRow[] = [];
+
+    for (const row of todayBookings.sort((a, b) => a.createdAt - b.createdAt)) {
+      const request: DashboardRequestRow = {
+        id: row._id as Id<"bookings">,
+        reference: row.reference,
+        guestName: row.fullName,
+        guests: row.guests,
+        tourName: row.tourName,
+        travelDate: row.date,
+        slot: row.slot,
+        bookedAt: row.createdAt,
+        total: row.total,
+        status: row.status,
+      };
+      requests.push(request);
+
+      const transaction: DashboardTransactionRow = {
+        id: row._id as Id<"bookings">,
+        reference: row.reference,
+        guestName: row.fullName,
+        email: row.email,
+        tourName: row.tourName,
+        bookedAt: row.createdAt,
+        guests: row.guests,
+        status: row.status,
+      };
+      transactions.push(transaction);
+    }
+
+    return {
+      today,
+      stats,
+      requests: requests.reverse(),
+      transactions: transactions.reverse(),
+    };
+  },
+});
+
+/** Admin: every booking ever made, newest first, for Transaction History. */
+export const transactionHistory = query({
+  args: { search: v.optional(v.string()) },
+  handler: async (ctx, { search }) => {
+    const needle = (search ?? "").trim().toLowerCase();
+    // History only needs the newest few hundred entries; a search falls back to
+    // scanning the table so older references stay findable.
+    const rows = needle
+      ? await ctx.db.query("bookings").collect()
+      : await ctx.db
+          .query("bookings")
+          .withIndex("by_created")
+          .order("desc")
+          .take(300);
+
+    const matching = needle
+      ? rows.filter((row) =>
+          [row.reference, row.fullName, row.email, row.tourName]
+            .filter(Boolean)
+            .join(" ")
+            .toLowerCase()
+            .includes(needle),
+        )
+      : rows;
+
+    const transactions: DashboardTransactionRow[] = matching
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .map((row) => ({
+        id: row._id as Id<"bookings">,
+        reference: row.reference,
+        guestName: row.fullName,
+        email: row.email,
+        tourName: row.tourName,
+        bookedAt: row.createdAt,
+        guests: row.guests,
+        status: row.status,
+      }));
+
+    return { today: manilaDay().today, transactions };
+  },
+});
+
+/** Admin: trips happening today or later, grouped by activity date. */
+export const upcomingTrips = query({
+  args: {},
+  handler: async (ctx) => {
+    const { today } = manilaDay();
+
+    const rows = await ctx.db
+      .query("bookings")
+      .withIndex("by_date", (q) => q.gte("date", today))
+      .take(300);
+
+    const trips = rows
+      .filter((row) => row.date >= today && row.status !== "cancelled")
+      .sort((a, b) =>
+        a.date === b.date
+          ? a.slot.localeCompare(b.slot)
+          : a.date.localeCompare(b.date),
+      )
+      .map((row) => ({
+        id: row._id as Id<"bookings">,
+        reference: row.reference,
+        guestName: row.fullName,
+        guests: row.guests,
+        tourName: row.tourName,
+        travelDate: row.date,
+        slot: row.slot,
+        total: row.total,
+        status: row.status,
+      }));
+
+    return { today, trips };
+  },
+});
+
+export const setBookingStatus = mutation({
+  args: {
+    bookingId: v.id("bookings"),
+    status: v.union(
+      v.literal("pending"),
+      v.literal("confirmed"),
+      v.literal("cancelled"),
+      v.literal("complete"),
+    ),
+  },
+  handler: async (ctx, { bookingId, status }) => {
+    await requireAdmin(ctx);
+
+    const booking = await ctx.db.get(bookingId);
+    if (!booking) {
+      throw new Error("That booking no longer exists.");
+    }
+
+    await ctx.db.patch(bookingId, { status });
+    const updated = await ctx.db.get(bookingId);
+
+    return {
+      ok: true,
+      booking: {
+        id: updated!._id as Id<"bookings">,
+        reference: updated!.reference,
+        status: updated!.status,
+      },
+    };
+  },
+});
+
+export const listBookings = query({
+  args: {
+    search: v.optional(v.string()),
+    date: v.optional(v.string()),
+    createdOn: v.optional(v.string()),
+    /** Matches bookings made that day OR tours travelling that day. */
+    activeOn: v.optional(v.string()),
+    status: v.optional(
+      v.union(
+        v.literal("pending"),
+        v.literal("confirmed"),
+        v.literal("cancelled"),
+        v.literal("complete"),
+      ),
+    ),
+  },
+  handler: async (ctx, { search, date, createdOn, activeOn, status }) => {
+    const rows = await ctx.db
+      .query("bookings")
+      .collect();
+
+    const filtered = rows.filter((row) => {
+      if (status !== undefined && row.status !== status) return false;
+      if (date !== undefined && row.date !== date) return false;
+      if (activeOn !== undefined) {
+        const dayStart =
+          Date.parse(`${activeOn}T00:00:00.000Z`) - MANILA_OFFSET_MS;
+        const dayEnd = dayStart + 86_400_000;
+        const bookedThatDay = row.createdAt >= dayStart && row.createdAt < dayEnd;
+        // Keep today's trips on screen even when they were booked earlier.
+        if (!bookedThatDay && row.date !== activeOn) return false;
+      }
+      if (search !== undefined && search) {
+        const haystack = [
+          row.reference,
+          row.fullName,
+          row.email,
+          row.tourName,
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
+        if (!haystack.includes(search.toLowerCase())) return false;
+      }
+      if (createdOn !== undefined) {
+        // Bounds follow the Manila (UTC+8) calendar day, like the dashboard.
+        const startOfDay =
+          Date.parse(`${createdOn}T00:00:00.000Z`) - MANILA_OFFSET_MS;
+        const endOfDay = startOfDay + 86_400_000;
+        if (!(row.createdAt >= startOfDay && row.createdAt < endOfDay))
+          return false;
+      }
+      return true;
+    });
+
+    return filtered.sort((a, b) => b.createdAt - a.createdAt);
+  },
+});
+
+export const updateBooking = mutation({
+  args: {
+    bookingId: v.id("bookings"),
+    date: v.string(),
+    slot: v.string(),
+    guests: v.number(),
+    fullName: v.string(),
+    phone: v.string(),
+    pickup: v.optional(v.string()),
+    notes: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    await requireAdmin(ctx);
+
+    const booking = await ctx.db.get(args.bookingId);
+    if (!booking) {
+      throw new Error("That booking no longer exists.");
+    }
+
+    await ctx.db.patch(args.bookingId, {
+      date: args.date,
+      slot: args.slot,
+      guests: args.guests,
+      fullName: args.fullName,
+      phone: args.phone,
+      pickup: args.pickup ?? undefined,
+      notes: args.notes ?? undefined,
+    });
+
+    const updated = await ctx.db.get(args.bookingId);
+    return updated!;
+  },
+});
+
+export const resetTransactions = mutation({
+  args: {},
+  handler: async (ctx) => {
+    await requireAdmin(ctx);
+
+    const removed: Id<"bookings">[] = [];
+
+    for (const payment of await ctx.db.query("payments").collect()) {
+      await ctx.db.delete(payment._id);
+    }
+
+    for (const notification of await ctx.db.query("notifications").collect()) {
+      await ctx.db.delete(notification._id);
+    }
+
+    for (const booking of await ctx.db.query("bookings").collect()) {
+      removed.push(booking._id as Id<"bookings">);
+      await ctx.db.delete(booking._id);
+    }
+
+    return { removed: removed.length };
+  },
+});

@@ -1,0 +1,351 @@
+import "@vly-ai/integrations";
+import { Toaster } from "@/components/ui/sonner";
+import { RequireAuth } from "@/components/RequireAuth";
+import { SiteIcons } from "@/components/site-icons";
+import { VlyToolbar } from "../vly-toolbar-readonly.tsx";
+import { ConvexAuthProvider } from "@convex-dev/auth/react";
+import { ConvexReactClient } from "convex/react";
+import React, { StrictMode, useEffect, lazy, Suspense } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+} from "react-router";
+import { jumpToTop } from "@/lib/scroll";
+import "./index.css";
+
+const Landing = lazy(() => import("./pages/Landing"));
+const TourDetail = lazy(() => import("./pages/TourDetail"));
+const AuthPage = lazy(() => import("./pages/Auth"));
+const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
+const Book = lazy(() => import("./pages/Book"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const GuestProfile = lazy(() => import("./pages/GuestProfile"));
+const GuestMyProfile = lazy(() => import("./pages/profile/MyProfile"));
+const GuestBookings = lazy(() => import("./pages/profile/MyBookings"));
+const GuestBookingHistory = lazy(
+  () => import("./pages/profile/BookingHistory"),
+);
+const GuestPaymentRecords = lazy(
+  () => import("./pages/profile/PaymentRecords"),
+);
+const GuestNotifications = lazy(() => import("./pages/profile/Notifications"));
+const GuestChatSupport = lazy(() => import("./pages/profile/ChatSupport"));
+const GuestProfileSettings = lazy(
+  () => import("./pages/profile/ProfileSettings"),
+);
+const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
+const AdminBookings = lazy(() => import("./pages/admin/AdminBookings"));
+const AdminUpcomingTrips = lazy(
+  () => import("./pages/admin/AdminUpcomingTrips"),
+);
+const AdminTransactionHistory = lazy(
+  () => import("./pages/admin/AdminTransactionHistory"),
+);
+const AdminTours = lazy(() => import("./pages/admin/AdminTours"));
+const AdminTourEditor = lazy(() => import("./pages/admin/AdminTourEditor"));
+const AdminTourCategoryPage = lazy(
+  () => import("./pages/admin/TourManagementPage"),
+);
+const AdminTourOfferEditor = lazy(() => import("./pages/admin/TourEditorPage"));
+const AdminOnlinePayment = lazy(
+  () => import("./pages/admin/AdminOnlinePayment"),
+);
+const AdminSupport = lazy(() => import("./pages/admin/AdminSupport"));
+const AdminGuests = lazy(() => import("./pages/admin/AdminGuests"));
+const AdminReviews = lazy(() => import("./pages/admin/AdminReviews"));
+const AdminNotifications = lazy(
+  () => import("./pages/admin/AdminNotifications"),
+);
+const AdminContent = lazy(() => import("./pages/admin/AdminContent"));
+const LegalTerms = lazy(() => import("./pages/LegalTerms"));
+const LegalPrivacy = lazy(() => import("./pages/LegalPrivacy"));
+const LegalRefund = lazy(() => import("./pages/LegalRefund"));
+const AdminLogo = lazy(() => import("./pages/admin/AdminLogo"));
+const AdminSlideshow = lazy(() => import("./pages/admin/AdminSlideshow"));
+const AdminSettings = lazy(() => import("./pages/admin/AdminSettings"));
+
+const Admin = React.lazy(() => import("./pages/Admin"));
+function RouteLoading() {
+  return (
+    <div className="min-h-screen flex items-center justify-center">
+      <div className="animate-pulse text-muted-foreground">Loading...</div>
+    </div>
+  );
+}
+
+class ToolbarErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  componentDidCatch(err: Error) {
+    console.warn("[VlyToolbar] Caught error, toolbar disabled:", err.message);
+  }
+  render() {
+    return this.state.hasError ? null : this.props.children;
+  }
+}
+
+class RootErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { hasError: boolean; message: string; stack: string }
+> {
+  state = { hasError: false, message: "", stack: "" };
+  static getDerivedStateFromError(error: Error) {
+    return {
+      hasError: true,
+      message: error.message || "Unknown runtime error",
+      stack: error.stack || "",
+    };
+  }
+  componentDidCatch(err: Error) {
+    console.error("[Preview] Root crash:", err);
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen flex items-center justify-center bg-background text-foreground p-6">
+          <div className="max-w-lg text-center">
+            <p className="text-sm font-semibold">Preview runtime error</p>
+            <p className="mt-2 text-xs text-muted-foreground break-words">
+              {this.state.message}
+            </p>
+            {this.state.stack && (
+              <pre className="mt-3 text-left text-[10px] leading-4 text-muted-foreground/80 max-h-40 overflow-auto rounded border border-border/60 p-2">
+                {this.state.stack}
+              </pre>
+            )}
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+const CONVEX_URL = import.meta.env.VITE_CONVEX_URL as string;
+const convex = new ConvexReactClient(CONVEX_URL);
+
+// Uploaded tour/slideshow photos are served from the Convex deployment, so warm
+// up that connection while React boots instead of on the first image request.
+if (typeof document !== "undefined" && CONVEX_URL) {
+  try {
+    const link = document.createElement("link");
+    link.rel = "preconnect";
+    link.href = new URL(CONVEX_URL).origin;
+    document.head.appendChild(link);
+  } catch {
+    // A malformed URL is handled by the client itself.
+  }
+}
+
+function ScrollToTop() {
+  const { pathname, hash } = useLocation();
+
+  // Open every page at its header instead of keeping the previous scroll
+  // position. Hash links (e.g. /#tours) keep their anchor behaviour.
+  useEffect(() => {
+    if (hash) return;
+    jumpToTop();
+  }, [pathname, hash]);
+
+  return null;
+}
+
+function RouteSyncer() {
+  const location = useLocation();
+  useEffect(() => {
+    window.parent.postMessage(
+      { type: "iframe-route-change", path: location.pathname },
+      "*",
+    );
+  }, [location.pathname]);
+
+  // Scroll to #anchors (e.g. /#tours) once the route has rendered them. The
+  // pages are lazy-loaded, so the target can arrive well after navigation:
+  // keep looking for it instead of giving up on the first try.
+  useEffect(() => {
+    if (!location.hash) return;
+    const id = decodeURIComponent(location.hash.slice(1));
+    let cancelled = false;
+    let timer = 0;
+    let tries = 0;
+
+    const find = () => {
+      if (cancelled) return;
+      const target = document.getElementById(id);
+      if (!target) {
+        if (tries < 40) {
+          tries += 1;
+          timer = window.setTimeout(find, 100);
+        }
+        return;
+      }
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+
+    timer = window.setTimeout(find, 120);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [location.hash, location.pathname]);
+
+  useEffect(() => {
+    function handleMessage(event: MessageEvent) {
+      if (event.data?.type === "navigate") {
+        if (event.data.direction === "back") window.history.back();
+        if (event.data.direction === "forward") window.history.forward();
+      }
+    }
+    window.addEventListener("message", handleMessage);
+    return () => window.removeEventListener("message", handleMessage);
+  }, []);
+
+  return null;
+}
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <RootErrorBoundary>
+      <ToolbarErrorBoundary>
+        <VlyToolbar />
+      </ToolbarErrorBoundary>
+      <ConvexAuthProvider client={convex}>
+        <BrowserRouter>
+          <SiteIcons />
+          <ScrollToTop />
+          <RouteSyncer />
+          <Suspense fallback={<RouteLoading />}>
+            <Routes>
+              <Route path="/" element={<Landing />} />
+              <Route path="/tours/:slug" element={<TourDetail />} />
+              <Route
+                path="/auth"
+                element={<AuthPage redirectAfterAuth="/profile/*" />}
+              />
+              <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Route
+                path="/profile"
+                element={
+                  <RequireAuth
+                    title="Sign in to view your profile"
+                    description="Your bookings, references and account settings live here."
+                  >
+                    <GuestProfile />
+                  </RequireAuth>
+                }
+              >
+                <Route path="my-profile" element={<GuestMyProfile />} />
+                <Route path="bookings" element={<GuestBookings />} />
+                <Route path="history" element={<GuestBookingHistory />} />
+                <Route path="payments" element={<GuestPaymentRecords />} />
+                <Route path="notifications" element={<GuestNotifications />} />
+                <Route path="chat" element={<GuestChatSupport />} />
+                <Route path="settings" element={<GuestProfileSettings />} />
+              </Route>
+              <Route
+                path="/book"
+                element={
+                  <RequireAuth
+                    title="Sign in to reserve your tour"
+                    description="Your seats, references and pickup notes stay linked to your account."
+                    redirectImmediately
+                  >
+                    <Book />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/dashboard"
+                element={
+                  <RequireAuth>
+                    <Dashboard />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/admin"
+                element={
+                  <RequireAuth
+                    title="Sign in to open the admin portal"
+                    description="The operations console is reserved for the account administrator."
+                  >
+                    <Admin />
+                  </RequireAuth>
+                }
+              >
+                <Route index element={<AdminDashboard />} />
+                <Route path="bookings" element={<AdminBookings />} />
+                <Route path="upcoming-trips" element={<AdminUpcomingTrips />} />
+                <Route path="transaction-history" element={<AdminTransactionHistory />} />
+                <Route path="tours" element={<AdminTours />} />
+                <Route path="tours/:slug" element={<AdminTourEditor />} />
+                <Route path="tours/:slug/manage" element={<AdminTourCategoryPage />} />
+                <Route path="tours/:slug/editor" element={<AdminTourOfferEditor />} />
+                <Route path="payments" element={<AdminOnlinePayment />} />
+                <Route path="chat" element={<AdminSupport />} />
+                <Route path="guests" element={<AdminGuests />} />
+                <Route path="reviews" element={<AdminReviews />} />
+                <Route path="notifications" element={<AdminNotifications />} />
+                <Route path="content" element={<AdminContent />} />
+                <Route path="logo" element={<AdminLogo />} />
+                <Route path="slideshow" element={<AdminSlideshow />} />
+                <Route path="settings" element={<AdminSettings />} />
+              </Route>
+              <Route
+                path="/legal/terms"
+                element={<LegalTerms />}
+              />
+              <Route
+                path="/legal/privacy"
+                element={<LegalPrivacy />}
+              />
+              <Route
+                path="/legal/refund"
+                element={<LegalRefund />}
+              />
+              {/* Unknown paths go straight to the homepage instead of a
+                  separate welcome/not-found screen. */}
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
+        </BrowserRouter>
+        <Toaster />
+      </ConvexAuthProvider>
+    </RootErrorBoundary>
+  </StrictMode>,
+);
+
+/**
+ * Warm the route chunks guests open most, once the first page is idle. A tap on
+ * "View Details" or "Book Now" then swaps pages without waiting on a download,
+ * so navigation never flashes the loading screen.
+ *
+ * Production only: in the dev server these pages are transformed on demand, so
+ * firing three imports at once can fail the request and surface as a build
+ * error. Every failure is ignored — this is an optimisation, never a feature.
+ */
+if (import.meta.env.PROD) {
+  const idleWindow = window as Window & {
+    requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+  };
+  const prefetchRoutes = () => {
+    const swallow = () => {};
+    void import("./pages/TourDetail").catch(swallow);
+    void import("./pages/Book").catch(swallow);
+    void import("./pages/Auth").catch(swallow);
+  };
+  if (typeof idleWindow.requestIdleCallback === "function") {
+    idleWindow.requestIdleCallback(prefetchRoutes, { timeout: 3000 });
+  } else {
+    window.setTimeout(prefetchRoutes, 2000);
+  }
+}

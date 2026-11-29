@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 200 200" role="img" aria-label="Cosmos Compass Adventure Philippines">
+  <circle cx="100" cy="100" r="97" fill="#ffffff" stroke="#d9dde3" stroke-width="2" />
+  <g fill="none" stroke="#1a3c96" stroke-linecap="butt">
+    <path d="M41.7 86.8 A62 62 0 0 1 158.3 86.8" stroke-width="8" />
+    <g stroke-width="6">
+      <path d="M156.2 81.8 L147.1 86" />
+      <path d="M147.5 68.1 L139.8 74.6" />
+      <path d="M135.6 57.2 L129.8 65.4" />
+      <path d="M121.2 49.7 L117.8 59.1" />
+      <path d="M105.4 46.2 L104.5 56.2" />
+      <path d="M94.6 46.2 L95.5 56.2" />
+      <path d="M78.8 49.7 L82.2 59.1" />
+      <path d="M64.4 57.2 L70.2 65.4" />
+      <path d="M52.5 68.1 L60.2 74.6" />
+      <path d="M43.8 81.8 L52.9 86" />
+    </g>
+    <path d="M56.8 123.7 A46 46 0 0 1 143.2 123.7" stroke-width="4" />
+  </g>
+  <path d="M100 120 L82 112 L47 63 Z" fill="#29b4c2" />
+  <path d="M100 120 L118 112 L156 66 Z" fill="#ec1c24" />
+  <path d="M100 26 L106 110 L100 124 L94 110 Z" fill="#1a3c96" />
+</svg>

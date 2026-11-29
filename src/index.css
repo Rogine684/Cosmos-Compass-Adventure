@@ -1,0 +1,420 @@
+/* DO NOT CHANGE */
+@import "tailwindcss";
+@import "tw-animate-css";
+@custom-variant dark (&:is(.dark *));
+
+/* DO NOT CHANGE */
+@theme inline {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+/* Premium tropical ocean palette — bright, airy, ocean blue + turquoise */
+:root {
+  --radius: 0.85rem;
+  --background: oklch(0.982 0.009 225);
+  --foreground: oklch(0.235 0.045 248);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.235 0.045 248);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.235 0.045 248);
+  --primary: oklch(0.62 0.165 233);
+  --primary-foreground: oklch(0.995 0.004 220);
+  --secondary: oklch(0.962 0.022 220);
+  --secondary-foreground: oklch(0.31 0.06 245);
+  --muted: oklch(0.963 0.014 225);
+  --muted-foreground: oklch(0.535 0.038 235);
+  --accent: oklch(0.925 0.055 199);
+  --accent-foreground: oklch(0.33 0.075 218);
+  --destructive: oklch(0.62 0.225 27);
+  --border: oklch(0.915 0.021 222);
+  --input: oklch(0.9 0.022 222);
+  --ring: oklch(0.62 0.115 220);
+  --chart-1: oklch(0.58 0.12 232);
+  --chart-2: oklch(0.72 0.11 196);
+  --chart-3: oklch(0.78 0.12 175);
+  --chart-4: oklch(0.66 0.13 240);
+  --chart-5: oklch(0.75 0.1 95);
+  --sidebar: oklch(0.988 0.008 220);
+  --sidebar-foreground: oklch(0.235 0.045 248);
+  --sidebar-primary: oklch(0.62 0.165 233);
+  --sidebar-primary-foreground: oklch(0.995 0.004 220);
+  --sidebar-accent: oklch(0.935 0.04 200);
+  --sidebar-accent-foreground: oklch(0.33 0.075 218);
+  --sidebar-border: oklch(0.915 0.021 222);
+  --sidebar-ring: oklch(0.62 0.115 220);
+}
+
+.dark {
+  --background: oklch(0.2 0.032 240);
+  --foreground: oklch(0.972 0.006 220);
+  --card: oklch(0.245 0.036 240);
+  --card-foreground: oklch(0.972 0.006 220);
+  --popover: oklch(0.245 0.036 240);
+  --popover-foreground: oklch(0.972 0.006 220);
+  --primary: oklch(0.78 0.155 218);
+  --primary-foreground: oklch(0.19 0.03 240);
+  --secondary: oklch(0.29 0.032 240);
+  --secondary-foreground: oklch(0.972 0.006 220);
+  --muted: oklch(0.28 0.028 240);
+  --muted-foreground: oklch(0.75 0.02 225);
+  --accent: oklch(0.32 0.05 210);
+  --accent-foreground: oklch(0.96 0.01 220);
+  --destructive: oklch(0.74 0.22 22);
+  --border: oklch(1 0 0 / 12%);
+  --input: oklch(1 0 0 / 16%);
+  --ring: oklch(0.7 0.1 210);
+  --chart-1: oklch(0.7 0.11 215);
+  --chart-2: oklch(0.75 0.1 195);
+  --chart-3: oklch(0.8 0.11 175);
+  --chart-4: oklch(0.68 0.12 250);
+  --chart-5: oklch(0.78 0.1 95);
+  --sidebar: oklch(0.225 0.032 240);
+  --sidebar-foreground: oklch(0.972 0.006 220);
+  --sidebar-primary: oklch(0.78 0.155 218);
+  --sidebar-primary-foreground: oklch(0.19 0.03 240);
+  --sidebar-accent: oklch(0.32 0.05 210);
+  --sidebar-accent-foreground: oklch(0.96 0.01 220);
+  --sidebar-border: oklch(1 0 0 / 12%);
+  --sidebar-ring: oklch(0.7 0.1 210);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5.5rem;
+    /* Keep iOS Safari from inflating text in landscape. */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings:
+      "ss01" 1,
+      "cv11" 1;
+  }
+  /* Guard against a single wide child creating a page-level sideways scroll.
+     Scoped to #root and using `clip` (not `hidden`) so sticky headers keep
+     working and portaled sheets/toasts are never clipped. */
+  #root {
+    overflow-x: clip;
+  }
+  /* Long unbroken strings (emails, URLs, references) wrap instead of
+     pushing their card wider than the viewport. */
+  p,
+  li,
+  dd,
+  dt,
+  h1,
+  h2,
+  h3,
+  h4,
+  blockquote {
+    overflow-wrap: anywhere;
+  }
+  img,
+  video,
+  canvas,
+  svg {
+    max-width: 100%;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--primary) 22%, transparent);
+  }
+  button:not([disabled]),
+  [role="button"]:not([disabled]) {
+    cursor: pointer;
+  }
+  a,
+  button,
+  [role="button"],
+  input,
+  select,
+  textarea,
+  summary {
+    -webkit-tap-highlight-color: transparent;
+    /* Removes the legacy 300ms tap delay / double-tap zoom on iOS and
+       Android without disabling pinch zoom. */
+    touch-action: manipulation;
+  }
+  /* iOS Safari zooms the page when a focused control is smaller than 16px. */
+  @media (pointer: coarse) {
+    input,
+    select,
+    textarea {
+      font-size: max(16px, 1em);
+    }
+  }
+}
+
+@layer utilities {
+  .surface {
+    border: 1px solid color-mix(in oklab, var(--border) 88%, transparent);
+    background-color: var(--card);
+    box-shadow:
+      0 1px 2px rgba(10, 45, 75, 0.05),
+      0 20px 44px -28px rgba(10, 60, 100, 0.3);
+  }
+  .soft-shadow {
+    box-shadow:
+      0 1px 2px rgba(10, 45, 75, 0.05),
+      0 14px 34px -22px rgba(10, 60, 100, 0.28);
+  }
+  .ocean-gradient {
+    background-image: linear-gradient(
+      160deg,
+      oklch(0.97 0.03 225) 0%,
+      oklch(0.955 0.045 205) 48%,
+      oklch(0.975 0.025 235) 100%
+    );
+  }
+  .ocean-band {
+    background-image: linear-gradient(
+      135deg,
+      #063a5e 0%,
+      #0b6f9e 45%,
+      #12a5b8 78%,
+      #4fd1c5 100%
+    );
+  }
+  .card-lift {
+    transition:
+      transform 0.25s ease,
+      box-shadow 0.25s ease,
+      border-color 0.25s ease;
+  }
+  .card-lift:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 24px 46px -26px rgba(8, 55, 95, 0.38);
+  }
+  .photo-scrim {
+    background-image: linear-gradient(
+      to top,
+      rgba(4, 28, 46, 0.82) 0%,
+      rgba(4, 28, 46, 0.35) 45%,
+      rgba(4, 28, 46, 0.05) 100%
+    );
+  }
+  .hairline-grid {
+    background-image:
+      linear-gradient(
+        to right,
+        color-mix(in oklab, var(--border) 60%, transparent) 1px,
+        transparent 1px
+      ),
+      linear-gradient(
+        to bottom,
+        color-mix(in oklab, var(--border) 60%, transparent) 1px,
+        transparent 1px
+      );
+    background-size: 88px 88px;
+    mask-image: radial-gradient(80% 70% at 50% 40%, black, transparent 78%);
+  }
+  .wave-divider {
+    background-repeat: repeat-x;
+    background-size: 1200px 60px;
+    height: 60px;
+  }
+  .text-balance {
+    text-wrap: balance;
+  }
+  .rail-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(
+        in oklab,
+        var(--muted-foreground) 35%,
+        transparent
+      )
+      transparent;
+  }
+  .rail-scroll::-webkit-scrollbar {
+    height: 6px;
+  }
+  .rail-scroll::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--muted-foreground) 28%, transparent);
+  }
+}
+
+/* ---- Christmas decorations (guest pages only) ---- */
+@keyframes christmas-snow-fall {
+  0% {
+    transform: translate3d(0, -6vh, 0) rotate(0deg);
+  }
+  100% {
+    transform: translate3d(var(--drift, 0vw), 106vh, 0) rotate(320deg);
+  }
+}
+
+@keyframes christmas-twinkle {
+  0%,
+  100% {
+    opacity: 0.4;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+@keyframes christmas-sway {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
+
+/* Decorative layers set this while off screen, so scrolling stays light. */
+[data-anim-paused="true"] * {
+  animation-play-state: paused !important;
+}
+
+.christmas-snow {
+  animation-name: christmas-snow-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.christmas-bulb {
+  animation: christmas-twinkle 2.6s ease-in-out infinite;
+  box-shadow: 0 0 7px currentColor;
+}
+
+.christmas-sway {
+  animation: christmas-sway 4.5s ease-in-out infinite;
+  transform-origin: top center;
+}
+
+.christmas-frost {
+  background-image:
+    radial-gradient(
+      60% 50% at 12% 0%,
+      color-mix(in oklab, white 70%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      50% 40% at 88% 8%,
+      color-mix(in oklab, white 60%, transparent),
+      transparent 72%
+    );
+}
+
+/* Swinging baubles, floating gifts and glowing lights — the "3D" layer. */
+@keyframes christmas-swing {
+  0%,
+  100% {
+    transform: rotate(-4.5deg);
+  }
+  50% {
+    transform: rotate(4.5deg);
+  }
+}
+
+@keyframes christmas-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-1deg);
+  }
+  50% {
+    transform: translate3d(0, -7px, 0) rotate(1.5deg);
+  }
+}
+
+@keyframes christmas-glow {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.88);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+@keyframes christmas-shimmer {
+  0% {
+    background-position: -140% 0;
+  }
+  100% {
+    background-position: 240% 0;
+  }
+}
+
+.christmas-swing {
+  animation: christmas-swing 5.5s ease-in-out infinite;
+  transform-origin: top center;
+}
+
+.christmas-float {
+  animation: christmas-float 6s ease-in-out infinite;
+}
+
+.christmas-glow {
+  animation: christmas-glow 3.4s ease-in-out infinite;
+}
+
+.christmas-shimmer {
+  background-image: linear-gradient(
+    100deg,
+    transparent 35%,
+    rgba(255, 246, 214, 0.75) 50%,
+    transparent 65%
+  );
+  background-size: 220% 100%;
+  animation: christmas-shimmer 5s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .christmas-snow,
+  .christmas-bulb,
+  .christmas-sway,
+  .christmas-swing,
+  .christmas-float,
+  .christmas-glow,
+  .christmas-shimmer {
+    animation: none;
+  }
+}
