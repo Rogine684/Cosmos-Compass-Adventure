@@ -2,6 +2,7 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import { mutation, query, type MutationCtx } from "./_generated/server";
 import { ADMIN_EMAIL } from "./config";
+import { notifyGuest } from "./notify";
 
 const paymentStatusValidator = v.union(
   v.literal("unpaid"),
@@ -95,6 +96,8 @@ export const setPaymentStatus = mutation({
     // Named method for the guest's badge, e.g. "GCash" (never "Online Payment").
     const specificMethod = viaMethod ?? onlineMethodFromLabel(args.method);
 
+    const previousPaymentStatus = booking.paymentStatus ?? "unpaid";
+
     // Mirror the payment onto the booking itself: the guest's booking card and
     // payment record read the booking, so they update the moment this lands.
     await ctx.db.patch(args.bookingId, {
@@ -117,6 +120,24 @@ export const setPaymentStatus = mutation({
       createdAt: Date.now(),
     });
 
+    // Push the change to the guest's notifications page as well, otherwise a
+    // verified payment or refund is silent until they open Payment Records.
+    if (previousPaymentStatus !== status) {
+      const recorded = settled ? total : args.amountPaid;
+      await notifyGuest(ctx, {
+        userId: booking.userId,
+        type: settled ? "payment" : "payment_update",
+        title: settled
+          ? `Payment received for ${booking.reference}`
+          : `Payment update for ${booking.reference}`,
+        body: settled
+          ? `We recorded ₱${recorded.toLocaleString("en-PH")} via ${specificMethod ?? method} for ${booking.tourName} on ${booking.date}. You are all set.`
+          : `Your payment for ${booking.tourName} on ${booking.date} is now ${status.replace(/_/g, " ")}. Recorded amount: ₱${recorded.toLocaleString("en-PH")}.`,
+        link: "/profile/payments",
+        tag: `payment-${args.bookingId}`,
+      });
+    }
+
     return { ok: true as const };
   },
 });
@@ -136,14 +157,13 @@ export const broadcastNotification = mutation({
     const createdAt = Date.now();
 
     for (const guest of guests) {
-      await ctx.db.insert("notifications", {
+      await notifyGuest(ctx, {
         userId: guest._id,
         type: args.type,
         title: args.title,
         body: args.body,
         link: args.link,
-        read: false,
-        createdAt,
+        tag: `announcement-${createdAt}`,
       });
     }
 

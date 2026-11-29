@@ -15,6 +15,7 @@ import {
   Info,
 } from "lucide-react";
 import type { Id } from "@/convex/_generated/dataModel";
+import { EnableAlertsButton } from "@/components/enable-alerts-button";
 
 function NotificationIcon({ type }: { type: string }) {
   if (
@@ -200,17 +201,20 @@ export default function Notifications() {
               Messages from the Cosmos Compass team.
             </p>
           </div>
-          {unread.length > 0 && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="gap-2 border-white/40 bg-white/10 text-[12px] text-white hover:bg-white/20 hover:text-white"
-              onClick={markAllRead}
-            >
-              <CheckCheckIcon className="size-3.5" />
-              Mark all read
-            </Button>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {unread.length > 0 && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-2 border-white/40 bg-white/10 text-[12px] text-white hover:bg-white/20 hover:text-white"
+                onClick={markAllRead}
+              >
+                <CheckCheckIcon className="size-3.5" />
+                Mark all read
+              </Button>
+            )}
+            <EnableAlertsButton className="h-8 gap-2 border-white/40 bg-white/10 text-[12px] text-white hover:bg-white/20 hover:text-white" />
+          </div>
         </div>
       </FestivePanel>
 

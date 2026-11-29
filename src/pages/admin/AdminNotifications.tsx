@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { longDate, peso, slotLabel } from "@/lib/format";
 import { toast } from "sonner";
 import { Bell, Loader2, Send } from "lucide-react";
+import { EnableAlertsButton } from "@/components/enable-alerts-button";
 
 function timeAgo(value: number) {
   const minutes = Math.floor((Date.now() - value) / 60_000);
@@ -58,6 +59,9 @@ export default function AdminNotifications() {
         <p className="mt-1 text-[13px] text-muted-foreground">
           New booking alerts and announcements to every registered guest.
         </p>
+        <div className="mt-2">
+          <EnableAlertsButton />
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">

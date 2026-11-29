@@ -2,6 +2,7 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { query, mutation, type MutationCtx } from "./_generated/server";
 import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
+import { notifyGuest } from "./notify";
 
 const ADMIN_EMAIL = "cosmoscompassadventure@gmail.com";
 
@@ -224,8 +225,41 @@ export const setBookingStatus = mutation({
       throw new Error("That booking no longer exists.");
     }
 
+    const previousStatus = booking.status;
     await ctx.db.patch(bookingId, { status });
     const updated = await ctx.db.get(bookingId);
+
+    // Guests only ever learn about confirmations and cancellations here, so
+    // every real status change has to leave a notification behind.
+    if (previousStatus !== status) {
+      const copy = {
+        pending: {
+          title: `Booking ${booking.reference} is pending review`,
+          body: `We are reviewing your ${booking.tourName} booking for ${booking.date} at ${booking.slot}. We will confirm it shortly.`,
+        },
+        confirmed: {
+          title: `Booking ${booking.reference} confirmed`,
+          body: `${booking.tourName} is confirmed for ${booking.date} at ${booking.slot}. Keep reference ${booking.reference} handy — see you soon!`,
+        },
+        complete: {
+          title: `Booking ${booking.reference} completed`,
+          body: `Thank you for joining ${booking.tourName} on ${booking.date}. We would love to hear how it went — leave a review in My Bookings.`,
+        },
+        cancelled: {
+          title: `Booking ${booking.reference} cancelled`,
+          body: `Your ${booking.tourName} booking for ${booking.date} at ${booking.slot} was cancelled. Message us in Customer Support if you would like to rebook.`,
+        },
+      }[status];
+
+      await notifyGuest(ctx, {
+        userId: booking.userId,
+        type: `booking_${status}`,
+        title: copy.title,
+        body: copy.body,
+        link: status === "cancelled" ? "/profile/chat" : "/profile/bookings",
+        tag: `booking-${bookingId}`,
+      });
+    }
 
     return {
       ok: true,

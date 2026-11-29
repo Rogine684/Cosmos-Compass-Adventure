@@ -157,6 +157,17 @@ const schema = defineSchema(
       .index("by_user_created", ["userId", "createdAt"])
       .index("by_created", ["createdAt"]),
 
+    // web-push endpoints so alerts reach the phone's notification bar
+    pushSubscriptions: defineTable({
+      userId: v.id("users"),
+      endpoint: v.string(),
+      p256dh: v.string(),
+      auth: v.string(),
+      createdAt: v.number(),
+    })
+      .index("by_user", ["userId"])
+      .index("by_endpoint", ["endpoint"]),
+
     // guest ↔ admin chat thread; one row per message
     chatMessages: defineTable({
       userId: v.id("users"),

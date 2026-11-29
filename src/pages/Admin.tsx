@@ -191,7 +191,10 @@ function AdminNav({
         // every area showed up twice.
         const items = [...group.items];
         const seen = new Set(items.map((item) => item.href));
+        const catalogSlugs = new Set(["cebu-city", "moalboal", "badian", "oslob", "bohol", "siquijor", "negros", "combo-package"]);
         for (const tour of tours ?? []) {
+          // Skip catalog tours that already have sidebar entries
+          if (catalogSlugs.has(tour.slug)) continue;
           const href = `/admin/tours/${tour.category || tour.slug}/manage`;
           if (seen.has(href)) continue;
           seen.add(href);

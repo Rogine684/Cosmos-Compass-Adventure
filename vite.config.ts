@@ -96,6 +96,10 @@ export default defineConfig({
     // Bind to all interfaces so the browser runtime's server-ready event fires.
     host: true,
     port: 5173,
+    // Same as Vite's default (localhost and IPs are always allowed), declared
+    // explicitly so __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS can append the
+    // ephemeral cloud preview hostname at startup instead of hardcoding it here.
+    allowedHosts: [],
     // Keep HMR on, but disable full-screen error overlay
     hmr: {
       overlay: false,

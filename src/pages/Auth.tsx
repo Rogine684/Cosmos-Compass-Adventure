@@ -74,7 +74,6 @@ const benefits = [
 ];
 
 function Auth({ redirectAfterAuth }: AuthProps = {}) {
-  void redirectAfterAuth;
   const { isLoading: authLoading, isAuthenticated, signIn } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -84,7 +83,9 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
   const destination =
     returnTo && returnTo.startsWith("/") && !returnTo.startsWith("//")
       ? returnTo
-      : "/profile";
+      : redirectAfterAuth && redirectAfterAuth.startsWith("/")
+        ? redirectAfterAuth
+        : "/profile";
   const resetNotice = searchParams.get("reset") === "1";
 
   const [mode, setMode] = useState<Mode>(

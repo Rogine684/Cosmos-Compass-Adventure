@@ -2,6 +2,8 @@ import "@vly-ai/integrations";
 import { Toaster } from "@/components/ui/sonner";
 import { RequireAuth } from "@/components/RequireAuth";
 import { SiteIcons } from "@/components/site-icons";
+import { AppBadgeSync } from "@/components/app-badge-sync";
+import { AdminSessionRedirect } from "@/components/admin-session-redirect";
 import { VlyToolbar } from "../vly-toolbar-readonly.tsx";
 import { ConvexAuthProvider } from "@convex-dev/auth/react";
 import { ConvexReactClient } from "convex/react";
@@ -223,14 +225,14 @@ createRoot(document.getElementById("root")!).render(
           <SiteIcons />
           <ScrollToTop />
           <RouteSyncer />
+          <AppBadgeSync />
+          <AdminSessionRedirect />
           <Suspense fallback={<RouteLoading />}>
             <Routes>
               <Route path="/" element={<Landing />} />
               <Route path="/tours/:slug" element={<TourDetail />} />
-              <Route
-                path="/auth"
-                element={<AuthPage redirectAfterAuth="/profile/*" />}
-              />
+                            <Route path="/auth" element={<AuthPage redirectAfterAuth="/profile/*" />} />
+              <Route path="/admin/login" element={<AuthPage redirectAfterAuth="/admin" />} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route
                 path="/profile"

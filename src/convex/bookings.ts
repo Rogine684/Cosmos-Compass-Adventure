@@ -4,6 +4,7 @@ import { mutation, query } from "./_generated/server";
 import { getTour } from "./tours";
 import { isFixedPriceTour } from "./tourCatalog";
 import { ROLES } from "./schema";
+import { notifyAdminDesk, notifyGuest } from "./notify";
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -145,14 +146,22 @@ export const create = mutation({
 
     const booking = await ctx.db.get(bookingId);
 
-    await ctx.db.insert("notifications", {
+    await notifyGuest(ctx, {
       userId,
       type: "booking",
       title: `Booking ${booking!.reference} received`,
       body: `${tour.name} on ${args.date} at ${args.slot}. ${guests} guest${guests === 1 ? "" : "s"}. Total ${total} PHP.`,
       link: "/profile/bookings",
-      read: false,
-      createdAt: Date.now(),
+      tag: `booking-${bookingId}`,
+    });
+
+    // The operations desk has to confirm every reservation, so it gets its own
+    // alert for each new booking.
+    await notifyAdminDesk(ctx, {
+      title: `New booking ${booking!.reference} needs confirmation`,
+      body: `${fullName} booked ${tour.name} on ${args.date} at ${args.slot} for ${guests} guest${guests === 1 ? "" : "s"} (${total} PHP).`,
+      link: "/admin/bookings",
+      tag: `admin-booking-${bookingId}`,
     });
 
     // Temporary trace so we can see which gate a failed submit hit.
@@ -214,14 +223,13 @@ export const complete = mutation({
 
     // Invite the guest back to My Bookings, where the trip is congratulated and
     // a review of the experience can be left.
-    await ctx.db.insert("notifications", {
+    await notifyGuest(ctx, {
       userId: booking.userId,
       type: "review",
       title: `You completed the ${booking.tourName} adventure`,
       body: `Thank you for travelling with Cosmos Compass Adventure Philippines. We would love to hear how your ${booking.tourName} experience went — leave a review in My Bookings.`,
       link: "/profile/bookings",
-      read: false,
-      createdAt: Date.now(),
+      tag: `review-${bookingId}`,
     });
 
     return (await ctx.db.get(bookingId))!;

@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { requireAdmin } from "./guards";
+import { notifyGuest } from "./notify";
 
 /**
  * Administrator side of Customer Support: one row per guest thread, with the
@@ -127,7 +128,7 @@ export const reply = mutation({
       createdAt: Date.now(),
     });
 
-    await ctx.db.insert("notifications", {
+    await notifyGuest(ctx, {
       userId,
       type: "message",
       title: "Customer Service replied",
@@ -137,8 +138,7 @@ export const reply = mutation({
           ? `Sent you ${imageUrls.length} photos`
           : "Sent you a photo",
       link: "/profile/chat",
-      read: false,
-      createdAt: Date.now(),
+      tag: "support-reply",
     });
 
     return { ok: true };
