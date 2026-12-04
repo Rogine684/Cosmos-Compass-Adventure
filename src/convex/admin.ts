@@ -4,7 +4,7 @@ import { ConvexError, v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { notifyGuest } from "./notify";
 import { getTour } from "./tours";
-import { isFlatPriceOffer, travellerLimit } from "./tourCatalog";
+import { bookingGuestLimit, isFlatPriceOffer } from "./tourCatalog";
 
 const ADMIN_EMAIL = "cosmoscompassadventure@gmail.com";
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -365,13 +365,13 @@ export const updateBooking = mutation({
       throw new ConvexError("Please enter at least one traveller.");
     }
 
-    // The operator sets each tour's capacity, and no booking may be raised past
-    // it. A booking may already sit above the capacity (it was made before the
-    // rule, or the capacity was lowered later): staff must still be able to fix
-    // its details and bring the count down, they just can't grow it further.
+    // A booking never holds more travellers than one booking allows: the tour's
+    // capacity for a flat-price offer, 999 for a per-guest tour. A booking may
+    // already sit above a lowered capacity: staff must still be able to fix its
+    // details and bring the count down, they just can't grow it further.
     const tour = await getTour(ctx, booking.tourSlug);
     const priceIsFlat = isFlatPriceOffer(tour ?? { slug: booking.tourSlug });
-    const maxGuests = travellerLimit(tour);
+    const maxGuests = bookingGuestLimit(tour ?? { slug: booking.tourSlug });
     if (args.guests > maxGuests && args.guests > booking.guests) {
       throw new ConvexError(
         booking.guests > maxGuests

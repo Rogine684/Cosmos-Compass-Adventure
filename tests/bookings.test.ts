@@ -181,22 +181,40 @@ describe("admin booking edits", () => {
     expect(other).toMatchObject({ guests: 6, total: 6 * 1850 });
   });
 
-  test("staff cannot raise a booking past the tour's capacity", async () => {
-    const { t, adminId, guestBookingId } = await setup();
+  test("staff cannot raise a flat-price booking past its capacity", async () => {
+    const { t, adminId, guestId } = await setup();
+
+    const bookingId = await t.run((ctx) =>
+      ctx.db.insert("bookings", {
+        userId: guestId,
+        reference: "CCA-VAN1",
+        tourSlug: "private-transport",
+        tourName: "Private Transportation",
+        date: "2026-12-02",
+        slot: "05:00",
+        guests: 4,
+        total: 4500,
+        fullName: "Van Guest",
+        email: "guest@example.com",
+        phone: "09171234567",
+        status: "confirmed",
+        createdAt: Date.now(),
+      }),
+    );
 
     await expect(
       t.withIdentity({ subject: adminId }).mutation(api.admin.updateBooking, {
-        bookingId: guestBookingId,
+        bookingId,
         date: "2026-12-05",
         slot: "13:00",
         guests: 30,
-        fullName: "Test Guest",
+        fullName: "Van Guest",
         phone: "09171234567",
       }),
     ).rejects.toThrow(/up to 12 travellers/i);
 
-    const booking = await t.run((ctx) => ctx.db.get(guestBookingId));
-    expect(booking?.guests).toBe(2);
+    const booking = await t.run((ctx) => ctx.db.get(bookingId));
+    expect(booking?.guests).toBe(4);
   });
 
   test("an over-capacity booking can still have its details fixed", async () => {
@@ -206,12 +224,12 @@ describe("admin booking edits", () => {
       ctx.db.insert("bookings", {
         userId: guestId,
         reference: "CCA-OVERCAP",
-        tourSlug: "cebu-city",
-        tourName: "Cebu City Heritage & Skyline",
+        tourSlug: "private-transport",
+        tourName: "Private Transportation",
         date: "2026-12-02",
         slot: "08:00",
         guests: 20,
-        total: 1850,
+        total: 4500,
         fullName: "Big Group",
         email: "guest@example.com",
         phone: "09171234567",
@@ -333,14 +351,26 @@ describe("booking prices", () => {
     expect(created).toMatchObject({ guests: 4, total: 4 * 1850 });
   });
 
-  test("a guest cannot book past the capacity the operator set", async () => {
-    const { guestId, t } = await setup();
+  test("a per-guest tour takes more travellers than its capacity note", async () => {
+    const { t, guestId } = await setup();
+
+    // The capacity of 12 is what the operator set for the tour; the guest may
+    // still book a bigger group up to 999 travellers.
+    const created = await t
+      .withIdentity({ subject: guestId })
+      .mutation(api.bookings.create, draft("cebu-city", 30));
+
+    expect(created).toMatchObject({ guests: 30, total: 30 * 1850 });
+  });
+
+  test("one booking stops at 999 travellers", async () => {
+    const { t, guestId } = await setup();
 
     await expect(
       t
         .withIdentity({ subject: guestId })
-        .mutation(api.bookings.create, draft("cebu-city", 30)),
-    ).rejects.toThrow(/up to 12 travellers/i);
+        .mutation(api.bookings.create, draft("cebu-city", 1000)),
+    ).rejects.toThrow(/up to 999 travellers/i);
   });
 
   test("a per-traveller tour keeps the guest's own count", async () => {

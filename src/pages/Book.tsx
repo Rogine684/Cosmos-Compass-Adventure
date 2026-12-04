@@ -17,9 +17,9 @@ import type { Id } from "@/convex/_generated/dataModel";
 import {
   TOURS,
   TOUR_BY_SLUG,
+  bookingGuestLimit,
   isFlatPriceOffer,
   isPrivateTransferTour,
-  travellerLimit,
 } from "@/convex/tourCatalog";
 import { useAuth } from "@/hooks/use-auth";
 import { useSite } from "@/hooks/use-site";
@@ -184,14 +184,13 @@ export default function Book() {
   // count. The price covers up to that capacity, and the admin adjusts the
   // real count on the booking afterwards.
   const priceIsFlat = isFlatPriceOffer(tour);
-  // The operator sets each tour's capacity in the admin portal; one booking
-  // never goes past it.
-  const maxGuests = travellerLimit(tour);
+  // A flat-price offer is booked for the whole group its one price covers; a
+  // per-guest tour takes up to 999 travellers on one booking.
+  const maxGuests = bookingGuestLimit(tour);
   const clampGuests = (value: number) =>
     Math.min(Math.max(Math.round(value) || 1, 1), maxGuests);
-  // A flat-price offer is always booked for the whole group the one price
-  // covers. Every other tour, the Cebu City Tour included, is priced per
-  // traveller: the guest says how many they are, up to the capacity.
+  // Every tour other than Private Transportation is priced per traveller: the
+  // guest says how many they are and the price follows.
   const guests = priceIsFlat ? maxGuests : clampGuests(guestChoice);
   const unitPrice = unitPriceOf(tour);
   const total = priceIsFlat ? unitPrice : unitPrice * guests;
@@ -601,8 +600,7 @@ export default function Book() {
                       <div className="min-w-0">
                         <p className="text-[13px] font-medium">Travellers</p>
                         <p className="text-muted-foreground mt-0.5 text-[11px]">
-                          Up to {maxGuests} travellers — the tour capacity our
-                          team sets.
+                          Up to {maxGuests} travellers per booking.
                         </p>
                       </div>
                       <div className="flex items-center gap-3">

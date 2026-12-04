@@ -294,7 +294,7 @@ function TourForm({ tour }: { tour: Tour }) {
     }
     const capacityRaw = parseInt(formCapacity, 10);
     const capacity =
-      Number.isInteger(capacityRaw) && capacityRaw >= 1 && capacityRaw <= 60
+      Number.isInteger(capacityRaw) && capacityRaw >= 1 && capacityRaw <= 999
         ? capacityRaw
         : tour.capacity;
 

@@ -15,8 +15,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
+  bookingGuestLimit,
   isFlatPriceOffer,
-  travellerLimit,
 } from "@/convex/tourCatalog";
 import { longDate, peso, slotLabel, todayIso } from "@/lib/format";
 import {
@@ -184,13 +184,15 @@ function EditBookingForm({
   onSaved: (row: Row) => void;
 }) {
   const updateBooking = useMutation(api.admin.updateBooking);
-  // The operator sets each tour's capacity, so staff edits stop at the same
-  // number the guest form and the backend use.
+  // Staff edits stop at the same number the guest form and the backend use:
+  // the capacity for a flat-price offer, 999 for a per-guest tour.
   const tourInfo = useQuery(api.tours.get, { slug: booking.tourSlug });
   const priceIsFlat = isFlatPriceOffer(
     tourInfo ?? { slug: booking.tourSlug },
   );
-  const maxGuests = travellerLimit(tourInfo);
+  const maxGuests = bookingGuestLimit(
+    tourInfo ?? { slug: booking.tourSlug },
+  );
   // A booking can already be above the capacity (booked before the cap, or the
   // capacity was lowered). Its count stays editable so the rest of the details
   // can still be fixed, but it cannot grow any further.
@@ -317,7 +319,7 @@ function EditBookingForm({
             <p className="text-muted-foreground text-[10.5px] leading-4">
               {priceIsFlat
                 ? `One price covers up to ${maxGuests} travellers.`
-                : `This tour takes up to ${maxGuests} travellers — the capacity the operator set.`}
+                : `Up to ${maxGuests} travellers per booking.`}
             </p>
           )}
         </div>

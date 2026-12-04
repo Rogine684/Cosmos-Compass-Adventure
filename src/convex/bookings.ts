@@ -2,7 +2,7 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { getTour } from "./tours";
-import { isFlatPriceOffer, travellerLimit } from "./tourCatalog";
+import { bookingGuestLimit, isFlatPriceOffer } from "./tourCatalog";
 import { ROLES } from "./schema";
 import { notifyAdminDesk, notifyGuest } from "./notify";
 
@@ -105,9 +105,9 @@ export const create = mutation({
     const priceIsFlat = isFlatPriceOffer(tour);
     // A flat-price offer is sold for the whole group the operator set, so the
     // booking records the tour's capacity — never the guest's own count. Every
-    // other tour is priced per traveller: the guest chooses the count, but only
-    // up to the capacity the operator set for the tour.
-    const maxGuests = travellerLimit(tour);
+    // other tour is priced per traveller: the guest chooses the count, up to 999
+    // travellers on one booking.
+    const maxGuests = bookingGuestLimit(tour);
     if (!priceIsFlat) {
       if (!Number.isInteger(args.guests) || args.guests < 1) {
         throw new ConvexError("Please enter at least one traveller.");

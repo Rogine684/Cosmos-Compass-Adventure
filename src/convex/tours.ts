@@ -309,9 +309,9 @@ export const create = mutation({
     if (
       !Number.isInteger(args.capacity) ||
       args.capacity < 1 ||
-      args.capacity > 60
+      args.capacity > 999
     ) {
-      throw new ConvexError("Capacity must be between 1 and 60 guests.");
+      throw new ConvexError("Capacity must be between 1 and 999 guests.");
     }
 
     const rows = await ctx.db.query("tours").collect();
@@ -445,9 +445,9 @@ export const update = mutation({
       args.capacity !== undefined &&
       (!Number.isInteger(args.capacity) ||
         args.capacity < 1 ||
-        args.capacity > 60)
+        args.capacity > 999)
     ) {
-      throw new ConvexError("Capacity must be between 1 and 60 guests.");
+      throw new ConvexError("Capacity must be between 1 and 999 guests.");
     }
 
     // Only write the fields the caller actually sent, so saving visibility

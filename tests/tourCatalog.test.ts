@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
+  bookingGuestLimit,
   flatPriceGroupLine,
   groupSizeLine,
   hasFixedTotalPrice,
@@ -37,10 +38,28 @@ describe("flat-price offers", () => {
     ).toBe(false);
   });
 
-  test("one booking never exceeds the capacity the operator set", () => {
+  test("the tour's capacity is the number the operator set", () => {
     expect(travellerLimit({ capacity: 12 })).toBe(12);
     expect(travellerLimit({ capacity: 0 })).toBe(1);
     expect(flatPriceGroupLine({ capacity: 8 })).toBe("Up to 8 travellers");
+  });
+
+  test("a per-guest tour takes up to 999 travellers in one booking", () => {
+    expect(
+      bookingGuestLimit({
+        slug: "cebu-city",
+        category: "City Tour/ Heritage",
+        capacity: 12,
+      }),
+    ).toBe(999);
+    expect(bookingGuestLimit({ slug: "moalboal", capacity: 12 })).toBe(999);
+    expect(
+      bookingGuestLimit({
+        slug: "private-transport",
+        category: "Private Transportation",
+        capacity: 12,
+      }),
+    ).toBe(12);
   });
 
   test("a per-guest tour keeps the operator's own capacity note", () => {

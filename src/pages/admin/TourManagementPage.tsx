@@ -313,7 +313,7 @@ export default function TourManagementPage() {
     const discount = optionalNumber(addDiscountPrice);
     const parsedCapacity = Number(addCapacity);
     const capacity =
-      Number.isInteger(parsedCapacity) && parsedCapacity >= 1 && parsedCapacity <= 60
+      Number.isInteger(parsedCapacity) && parsedCapacity >= 1 && parsedCapacity <= 999
         ? parsedCapacity
         : 12;
 

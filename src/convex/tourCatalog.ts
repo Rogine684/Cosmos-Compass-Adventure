@@ -622,12 +622,30 @@ export function hasFixedTotalPrice(slug: string): boolean {
 }
 
 /**
- * The most travellers one booking may hold: the capacity the operator set for
- * the tour in the admin portal. The guest form and the backend stop at it, so
- * only the operator decides how big a group can be.
+ * The capacity the operator set for a tour in the admin portal. It is shown on
+ * the tour, covers a flat-price booking and sizes the group line.
  */
 export function travellerLimit(tour?: { capacity?: number } | null): number {
   return Math.max(1, Math.floor(tour?.capacity ?? 12));
+}
+
+/** The most travellers a guest can put on one per-guest booking. */
+export const MAX_GUESTS_PER_BOOKING = 999;
+
+/**
+ * The most travellers one booking may hold. A flat-price offer is sold for the
+ * group its one price covers, so it stops at the tour's capacity; every
+ * per-guest tour, the Cebu City Tour included, accepts up to 999 travellers in
+ * one booking and the desk confirms feasibility afterwards.
+ */
+export function bookingGuestLimit(tour: {
+  slug: string;
+  category?: string;
+  capacity?: number;
+}): number {
+  return isFlatPriceOffer(tour)
+    ? travellerLimit(tour)
+    : MAX_GUESTS_PER_BOOKING;
 }
 
 /** The most travellers one flat price covers. */
