@@ -1,10 +1,14 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { query, mutation, type MutationCtx } from "./_generated/server";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { notifyGuest } from "./notify";
+import { getTour } from "./tours";
+import { flatPriceGuestLimit, hasFixedTotalPrice } from "./tourCatalog";
 
 const ADMIN_EMAIL = "cosmoscompassadventure@gmail.com";
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const TIME_PATTERN = /^\d{2}:\d{2}$/;
 
 async function requireAdmin(ctx: MutationCtx) {
   const userId = await getAuthUserId(ctx);
@@ -340,6 +344,7 @@ export const updateBooking = mutation({
     fullName: v.string(),
     phone: v.string(),
     pickup: v.optional(v.string()),
+    dropoff: v.optional(v.string()),
     notes: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
@@ -350,13 +355,51 @@ export const updateBooking = mutation({
       throw new Error("That booking no longer exists.");
     }
 
+    if (!DATE_PATTERN.test(args.date)) {
+      throw new ConvexError("Please choose a valid activity date.");
+    }
+    if (!TIME_PATTERN.test(args.slot)) {
+      throw new ConvexError("Please choose a valid start time.");
+    }
+    if (!Number.isInteger(args.guests) || args.guests < 1) {
+      throw new ConvexError("Please enter at least one traveller.");
+    }
+
+    // A flat-price offer covers the group its capacity allows, so a staff edit
+    // can never raise it past what a guest is able to book at that one price.
+    // A booking may already sit above the capacity (it was booked before the
+    // cap, or the capacity was lowered later): staff must still be able to fix
+    // its details and bring the count down, they just can't grow it further.
+    if (hasFixedTotalPrice(booking.tourSlug)) {
+      const tour = await getTour(ctx, booking.tourSlug);
+      const maxGuests = flatPriceGuestLimit(tour ?? {});
+      if (args.guests > maxGuests && args.guests > booking.guests) {
+        throw new ConvexError(
+          booking.guests > maxGuests
+            ? `This booking already has ${booking.guests} travellers, above the ${maxGuests} that one price covers. You can lower it or keep it, but not raise it — arrange extra transport for the bigger group.`
+            : `${booking.tourName} is one price for up to ${maxGuests} travellers. For a bigger group, arrange extra transport rather than raising the count here.`,
+        );
+      }
+    }
+
+    // Keep the rate the guest booked at. A tour sold at one price per booking
+    // (Cebu City Tour, private transport, combo package) keeps that one total,
+    // while every other tour follows the new group size.
+    const total = hasFixedTotalPrice(booking.tourSlug)
+      ? booking.total
+      : booking.guests > 0
+        ? Math.round((booking.total / booking.guests) * args.guests)
+        : booking.total;
+
     await ctx.db.patch(args.bookingId, {
       date: args.date,
       slot: args.slot,
       guests: args.guests,
+      total,
       fullName: args.fullName,
       phone: args.phone,
       pickup: args.pickup ?? undefined,
+      dropoff: args.dropoff ?? undefined,
       notes: args.notes ?? undefined,
     });
 

@@ -178,6 +178,7 @@ export default function TourManagementPage() {
   const [addPrice, setAddPrice] = useState("");
   const [addCapacity, setAddCapacity] = useState("");
   const [addGroupLabel, setAddGroupLabel] = useState("");
+  const [addShortName, setAddShortName] = useState("");
   const [addRegion, setAddRegion] = useState("");
   const [addDuration, setAddDuration] = useState("");
   const [addDeparture, setAddDeparture] = useState("");
@@ -348,6 +349,7 @@ export default function TourManagementPage() {
         refundPolicy: addRefundPolicy.trim() || undefined,
         weatherPolicy: addWeatherPolicy.trim() || undefined,
         additionalNotes: addAdditionalNotes.trim() || undefined,
+        shortName: addShortName.trim() || addName?.trim() || "",
         photo: addPhoto || undefined,
         gallery: addPhoto ? [addPhoto] : undefined,
         visible: true,

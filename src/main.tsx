@@ -71,6 +71,30 @@ const AdminSlideshow = lazy(() => import("./pages/admin/AdminSlideshow"));
 const AdminSettings = lazy(() => import("./pages/admin/AdminSettings"));
 
 const Admin = React.lazy(() => import("./pages/Admin"));
+
+/**
+ * Every deploy renames the hashed route chunks, so a visit that started before
+ * the deploy can still ask for a file that no longer exists. Reload once to
+ * pick up the current build instead of showing the runtime error screen; the
+ * short time window stops a reload loop if the network itself is failing.
+ */
+const CHUNK_RELOAD_KEY = "cosmos-chunk-reload-at";
+function recoverFromStaleChunk(): boolean {
+  try {
+    const last = Number(sessionStorage.getItem(CHUNK_RELOAD_KEY) || 0);
+    if (Number.isFinite(last) && Date.now() - last < 15000) return false;
+    sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now()));
+  } catch {
+    // Storage can be blocked; reloading once is still the right move.
+  }
+  window.location.reload();
+  return true;
+}
+
+window.addEventListener("vite:preloadError", (event) => {
+  if (recoverFromStaleChunk()) event.preventDefault();
+});
+
 function RouteLoading() {
   return (
     <div className="min-h-screen flex items-center justify-center">
@@ -114,14 +138,25 @@ class RootErrorBoundary extends React.Component<
     if (this.state.hasError) {
       return (
         <div className="min-h-screen flex items-center justify-center bg-background text-foreground p-6">
-          <div className="max-w-lg text-center">
-            <p className="text-sm font-semibold">Preview runtime error</p>
-            <p className="mt-2 text-xs text-muted-foreground break-words">
-              {this.state.message}
+          <div className="max-w-md text-center">
+            <p className="text-base font-semibold">
+              We couldn't load this page
             </p>
-            {this.state.stack && (
-              <pre className="mt-3 text-left text-[10px] leading-4 text-muted-foreground/80 max-h-40 overflow-auto rounded border border-border/60 p-2">
-                {this.state.stack}
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+              Please check your connection, then try again. Nothing you booked
+              is affected.
+            </p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="mt-5 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground"
+            >
+              Reload
+            </button>
+            {import.meta.env.DEV && this.state.message && (
+              <pre className="mt-5 max-h-40 overflow-auto rounded border border-border/60 p-2 text-left text-[10px] leading-4 text-muted-foreground/80">
+                {this.state.message}
+                {this.state.stack ? `\n${this.state.stack}` : ""}
               </pre>
             )}
           </div>
@@ -301,6 +336,10 @@ createRoot(document.getElementById("root")!).render(
                 <Route path="logo" element={<AdminLogo />} />
                 <Route path="slideshow" element={<AdminSlideshow />} />
                 <Route path="settings" element={<AdminSettings />} />
+                {/* An unknown admin URL (for example one built from free-text
+                    category names) stays inside the portal instead of falling
+                    through to the guest homepage. */}
+                <Route path="*" element={<Navigate to="/admin" replace />} />
               </Route>
               <Route
                 path="/legal/terms"

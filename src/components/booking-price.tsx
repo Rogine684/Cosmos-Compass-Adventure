@@ -1,4 +1,4 @@
-import { isFixedPriceTour } from "@/convex/tourCatalog";
+import { hasFixedTotalPrice } from "@/convex/tourCatalog";
 import { peso } from "@/lib/format";
 
 type BookingLike = { total: number; guests: number; tourSlug: string };
@@ -14,8 +14,11 @@ function bookingDiscount(booking: BookingLike, tour?: TourLike | null) {
   const offerUnit = tour.discountPrice ?? 0;
   if (!(offerUnit > 0) || offerUnit >= tour.price) return null;
 
-  // Private transportation is priced per booking, not per guest.
-  const units = isFixedPriceTour(tour.slug) ? 1 : Math.max(1, booking.guests);
+  // Some tours are priced per booking, not per guest (private transport and
+  // the Cebu City Tour), so the group size never multiplies their price.
+  const units = hasFixedTotalPrice(tour.slug)
+    ? 1
+    : Math.max(1, booking.guests);
   const regularTotal = tour.price * units;
   const offerTotal = offerUnit * units;
 

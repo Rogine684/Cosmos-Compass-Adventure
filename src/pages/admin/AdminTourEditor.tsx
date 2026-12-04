@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router";
 
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import type { Tour } from "@/convex/tourCatalog";
+import { tourAreaSlug, type Tour } from "@/convex/tourCatalog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -304,7 +304,8 @@ function TourForm({ tour }: { tour: Tour }) {
         name: formName.trim() || tour.name,
         price: price ?? tour.price,
         capacity,
-        shortName: formName.trim().slice(0, 60) || undefined,
+        // The tour's label is simply its name — no suffix is added.
+        shortName: formName.trim() || tour.name,
         region: formRegion.trim() || undefined,
         duration: formDuration.trim() || undefined,
         departure: formDeparture.trim() || undefined,
@@ -362,7 +363,9 @@ function TourForm({ tour }: { tour: Tour }) {
       setFormAdditionalNotes("");
       setFormCapacity("12");
       setFormName("");
-      navigate("/admin/tours");
+      // Stay inside the category this offer was added to, using a URL-safe
+      // area slug instead of the raw category text.
+      navigate(`/admin/tours/${tourAreaSlug(tour) ?? tour.slug}/manage`);
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : "Could not create the tour.",

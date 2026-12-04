@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import type { Tour } from "@/convex/tourCatalog";
+import { tourAreaSlug, type Tour } from "@/convex/tourCatalog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -53,6 +53,7 @@ function TourEditor({ tour }: { tour: Tour }) {
 
   const [draftName, setDraftName] = useState(tour.name);
   const [draftRegion, setDraftRegion] = useState(tour.region);
+  const [draftShortName, setDraftShortName] = useState(tour.shortName || '');
   const [draftDuration, setDraftDuration] = useState(tour.duration);
   const [draftDeparture, setDraftDeparture] = useState(tour.departure);
   const [draftPrice, setDraftPrice] = useState(String(tour.price));
@@ -204,6 +205,7 @@ function TourEditor({ tour }: { tour: Tour }) {
 
     return {
       name: draftName.trim(),
+      shortName: draftShortName?.trim() || "",
       region: draftRegion.trim(),
       duration: draftDuration.trim(),
       departure: draftDeparture.trim(),
@@ -302,7 +304,8 @@ function TourEditor({ tour }: { tour: Tour }) {
         if (payload.additionalFees != null) patch.additionalFees = payload.additionalFees;
         else delete patch.additionalFees;
         patch.photo = payload.photo || "";
-        patch.shortName = payload.name || tour.name;
+        // The label is the tour's own name; nothing is appended to it.
+    patch.shortName = draft.shortName?.trim() || payload.name || tour.name;
 
         await update({ slug: tour.slug, ...patch });
         lastSavedRef.current = serializedNow;
@@ -367,7 +370,7 @@ function TourEditor({ tour }: { tour: Tour }) {
         refundPolicy: draft.refundPolicy,
         weatherPolicy: draft.weatherPolicy,
         additionalNotes: draft.additionalNotes,
-        shortName: draft.name || tour.name,
+        shortName: draft.shortName ?? tour.shortName,
         gallery: savedPhoto ? [savedPhoto] : [],
       };
       for (const key of ["additionalFees", "deposit"]) {
@@ -378,9 +381,14 @@ function TourEditor({ tour }: { tour: Tour }) {
       lastSavedRef.current = JSON.stringify(draft);
       setSaveStatus("saved");
       toast.success("Saved.");
-      navigate(`/admin/tours/${tour.category || tour.slug}/manage`, {
-        replace: true,
-      });
+      // Return to this offer's category. The category can be a free-text label
+      // such as "City Tour/ Heritage", which would build a URL no admin route
+      // matches (the app would then fall through to the guest homepage), so
+      // resolve it to the area slug first.
+      const area =
+        tourAreaSlug({ ...tour, category: draft.category || tour.category }) ??
+        tour.slug;
+      navigate(`/admin/tours/${area}/manage`, { replace: true });
     } catch (error) {
       setSaveStatus("error");
       toast.error(
@@ -396,7 +404,7 @@ function TourEditor({ tour }: { tour: Tour }) {
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-            {tour.shortName || tour.name}
+            {tour.shortName}
           </h1>
           <p className="mt-1 text-[13px] text-muted-foreground">
             Edits save back to this tour only. Photos belong to this tour, not the category above it.

@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { isFixedPriceTour, type Tour } from "@/convex/tourCatalog";
+import { hasFixedTotalPrice, type Tour } from "@/convex/tourCatalog";
 import { peso } from "@/lib/format";
 import { tourGradient } from "@/lib/tour-theme";
 import { Link } from "react-router";
@@ -16,8 +16,8 @@ import {
  * actions. It always sits directly underneath that tour's title panel.
  */
 export function TourOfferCard({ tour }: { tour: Tour }) {
-  const fixedPrice = isFixedPriceTour(tour.slug);
-  const unit = fixedPrice ? "per booking" : "per guest";
+  const priceIsFlat = hasFixedTotalPrice(tour.slug);
+  const unit = priceIsFlat ? "per booking" : "per guest";
 
   return (
     <article className="group card-lift overflow-hidden rounded-3xl border border-border/70 bg-card shadow-sm">
@@ -53,7 +53,9 @@ export function TourOfferCard({ tour }: { tour: Tour }) {
         <div className="flex min-w-0 flex-col p-5 sm:p-6">
           <div className="min-w-0">
             <h3 className="line-clamp-2 text-xl font-semibold tracking-tight text-foreground sm:text-[1.35rem]">
-              {tour.shortName || tour.name}
+              {/* The individual tour's own name — never the destination
+                  heading that sits above the cards. */}
+              {tour.name || tour.shortName}
             </h3>
 
             <div className="mt-2">
@@ -90,7 +92,7 @@ export function TourOfferCard({ tour }: { tour: Tour }) {
                   <p className="text-[11px] text-muted-foreground">{unit}</p>
                 </div>
               )}
-              {fixedPrice && (
+              {priceIsFlat && (
                 <p className="text-[11px] text-muted-foreground">
                   for up to {tour.capacityLabel?.trim() || `${tour.capacity} guests`}
                 </p>

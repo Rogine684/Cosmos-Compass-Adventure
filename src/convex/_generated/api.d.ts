@@ -34,6 +34,7 @@ import type * as pushSubscriptions from "../pushSubscriptions.js";
 import type * as reviews from "../reviews.js";
 import type * as siteContent from "../siteContent.js";
 import type * as tourCatalog from "../tourCatalog.js";
+import type * as tourTitles from "../tourTitles.js";
 import type * as tours from "../tours.js";
 import type * as uploads from "../uploads.js";
 import type * as users from "../users.js";
@@ -71,6 +72,7 @@ declare const fullApi: ApiFromModules<{
   reviews: typeof reviews;
   siteContent: typeof siteContent;
   tourCatalog: typeof tourCatalog;
+  tourTitles: typeof tourTitles;
   tours: typeof tours;
   uploads: typeof uploads;
   users: typeof users;

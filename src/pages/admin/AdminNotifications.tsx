@@ -101,6 +101,13 @@ export default function AdminNotifications() {
                       {row.reference} · {longDate(row.date)} at {slotLabel(row.slot)} ·{" "}
                       {row.guests} guest{row.guests === 1 ? "" : "s"} · {peso(row.total)}
                     </p>
+                    {(row.pickup || row.dropoff) && (
+                      <p className="mt-0.5 text-[11px] leading-5 text-slate-600">
+                        {row.pickup && <>Pickup: {row.pickup}</>}
+                        {row.pickup && row.dropoff && " · "}
+                        {row.dropoff && <>Drop-off: {row.dropoff}</>}
+                      </p>
+                    )}
                     <p className="mt-0.5 text-[10.5px] text-slate-400">
                       {timeAgo(row.createdAt)} ·{" "}
                       {row.paymentChoice === "online" ? "Online payment" : "Pay on the day"}

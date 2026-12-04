@@ -23,9 +23,14 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { api } from "@/convex/_generated/api";
-import { TOURS, tourAreaSlug } from "@/convex/tourCatalog";
+import {
+  TOURS,
+  TOUR_AREA_ORDER,
+  defaultTourTitle,
+  tourAreaSlug,
+} from "@/convex/tourCatalog";
+import { useSafeQuery } from "@/hooks/use-safe-query";
 import { useSite } from "@/hooks/use-site";
-import { useQuery } from "convex/react";
 import {
   ArrowDown,
   ArrowRight,
@@ -70,8 +75,14 @@ const WHY_ICONS = [Clock3, ShieldCheck, CalendarCheck, Star];
 
 export default function Landing() {
   const site = useSite();
-  const liveTours = useQuery(api.tours.list);
-  const liveGuests = useQuery(api.siteContent.liveGuests);
+  // `useSafeQuery` keeps the homepage on screen with the bundled tours and
+  // default headings if the backend cannot answer, instead of letting one
+  // failed query replace the whole page with an error screen.
+  const liveTours = useSafeQuery(api.tours.list);
+  // Main destination headings, renamed and ordered from the admin Tour Title
+  // screen. They are independent of the tours listed underneath them.
+  const titleSections = useSafeQuery(api.tourTitles.list);
+  const liveGuests = useSafeQuery(api.siteContent.liveGuests);
   // Guests only see tours the admin has switched on with the eye icon.
   const tours = (liveTours ?? TOURS).filter((tour) => tour.visible);
   // Every tour is grouped by the area it belongs to, in the fixed page order
@@ -87,13 +98,33 @@ export default function Landing() {
     if (list) list.push(tour);
     else byArea.set(key, [tour]);
   }
+  const titleByArea = new Map(
+    (titleSections ?? []).map((section) => [section.area, section.title]),
+  );
+  const orderByArea = new Map(
+    (titleSections ?? []).map((section) => [section.area, section.sortOrder]),
+  );
   const tourGroups: {
+    area: string;
+    title: string;
     lead: (typeof tours)[number];
     offers: (typeof tours)[number][];
-  }[] = [...byArea.values()].map((offers) => ({
-    lead: offers[0],
-    offers,
-  }));
+  }[] = [...byArea.entries()]
+    .sort(
+      ([a], [b]) =>
+        (orderByArea.get(a) ?? TOUR_AREA_ORDER.length) -
+        (orderByArea.get(b) ?? TOUR_AREA_ORDER.length),
+    )
+    .map(([area, offers]) => ({
+      area,
+      // The heading always comes from the admin Tour Title settings, never
+      // from the name of one of the tours under it.
+      title:
+        titleByArea.get(area) ??
+        (area.startsWith("solo:") ? offers[0].name : defaultTourTitle(area)),
+      lead: offers[0],
+      offers,
+    }));
 
   const liveGuestsList = liveGuests?.liveGuests ?? [];
 
@@ -285,7 +316,11 @@ export default function Landing() {
                     key={group.lead?.slug ?? group.offers[0].slug}
                     className="space-y-3"
                   >
-                    <TourTitlePanel tour={group.lead} index={index} />
+                    <TourTitlePanel
+                      tour={group.lead}
+                      title={group.title}
+                      index={index}
+                    />
                     {group.offers.map((tour) => (
                       <TourOfferCard key={tour.slug} tour={tour} />
                     ))}

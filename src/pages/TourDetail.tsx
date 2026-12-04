@@ -3,11 +3,11 @@ import { FestivePill, Snowfall } from "@/components/christmas";
 import { TourOfferCard } from "@/components/tour-offer-card";
 import { Button } from "@/components/ui/button";
 import { api } from "@/convex/_generated/api";
-import { TOURS, isFixedPriceTour, isTourSlug } from "@/convex/tourCatalog";
+import { TOURS, hasFixedTotalPrice, isTourSlug } from "@/convex/tourCatalog";
 import { longDate, peso, todayIso } from "@/lib/format";
 import { jumpToTop } from "@/lib/scroll";
 import { tourGradient } from "@/lib/tour-theme";
-import { useQuery } from "convex/react";
+import { useSafeQuery } from "@/hooks/use-safe-query";
 import {
   ArrowRight,
   CalendarDays,
@@ -190,10 +190,11 @@ export default function TourDetail() {
     : null;
   // Query every slug, not just the bundled ones, so tours added in the admin
   // portal open here too. The bundled entry only seeds the first paint.
-  const tour = useQuery(api.tours.get, slug ? { slug } : "skip") ?? fallback;
+  const tour =
+    useSafeQuery(api.tours.get, slug ? { slug } : "skip") ?? fallback;
   // The same live list the guest homepage renders, so other offers show the
   // identical photos, prices and visibility there and here.
-  const liveTours = useQuery(api.tours.list);
+  const liveTours = useSafeQuery(api.tours.list);
 
   // Open every tour at the top of its own page instead of keeping the scroll
   // position from the homepage, which used to drop guests into the related
@@ -423,7 +424,7 @@ export default function TourDetail() {
                     {peso(tour.discountPrice)}
                   </p>
                   <p className="text-[11px] text-muted-foreground">
-                    {isFixedPriceTour(tour.slug)
+                    {hasFixedTotalPrice(tour.slug)
                       ? "per booking"
                       : "per guest"}
                   </p>
@@ -437,13 +438,13 @@ export default function TourDetail() {
                     {peso(tour.price)}
                   </p>
                   <p className="text-[11px] text-muted-foreground">
-                    {isFixedPriceTour(tour.slug)
+                    {hasFixedTotalPrice(tour.slug)
                       ? "per booking"
                       : "per guest"}
                   </p>
                 </div>
               )}
-              {isFixedPriceTour(tour.slug) && (
+              {hasFixedTotalPrice(tour.slug) && (
                 <p className="mt-1 text-[11.5px] text-muted-foreground">
                   for up to {tour.capacityLabel?.trim() || `${tour.capacity} guests`}
                 </p>

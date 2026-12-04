@@ -14,12 +14,20 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { TOURS, TOUR_BY_SLUG, isFixedPriceTour } from "@/convex/tourCatalog";
+import {
+  TOURS,
+  TOUR_BY_SLUG,
+  flatPriceGuestLimit,
+  hasFixedTotalPrice,
+  isPrivateTransferTour,
+  setsGroupSizeToCapacity,
+} from "@/convex/tourCatalog";
 import { useAuth } from "@/hooks/use-auth";
 import { useSite } from "@/hooks/use-site";
 import { isoDate, longDate, peso, slotLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
+import { useSafeQuery } from "@/hooks/use-safe-query";
 import { PickupOptionRow as PickupOption } from "@/components/pickup-option";
 import { ConvexError } from "convex/values";
 import {
@@ -63,6 +71,7 @@ type ConfirmedBooking = {
   email: string;
   phone: string;
   pickup?: string;
+  dropoff?: string;
   notes?: string;
   status: "confirmed" | "cancelled";
   paymentChoice?: "cash" | "online";
@@ -128,7 +137,7 @@ export default function Book() {
   }, []);
   const { user } = useAuth();
   const site = useSite();
-  const liveTours = useQuery(api.tours.list);
+  const liveTours = useSafeQuery(api.tours.list);
   const catalog = liveTours ?? TOURS;
 
   const [slug, setSlug] = useState<string>(initialSlug);
@@ -138,6 +147,7 @@ export default function Book() {
   );
   const [pickupHotel, setPickupHotel] = useState<string>("");
   const [pickupMeet, setPickupMeet] = useState<string>("");
+  const [dropoffLocation, setDropoffLocation] = useState<string>("");
   const [pickupMode, setPickupMode] = useState<"hotel" | "meet">("hotel");
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
   const [guestChoice, setGuests] = useState(2);
@@ -167,21 +177,32 @@ export default function Book() {
     const start = startOfWeek(startOfMonth(month), { weekStartsOn: 0 });
     return Array.from({ length: 42 }, (_, index) => addDays(start, index));
   }, [month]);
-  // Traveller count is now unlimited for guests. The stepper no longer caps at
-  // seat availability, so guests can request any group size and the operator
-  // confirms feasibility after the booking comes in.
-  const fixedPrice = isFixedPriceTour(tour.slug);
-  const guests = fixedPrice
-    ? tour.capacity
-    : Math.max(guestChoice, 1);
+  // Private vans and charters need both ends of the trip, so the pickup /
+  // meet-up choice is replaced by a pickup and a drop-off field.
+  const privateTransfer = isPrivateTransferTour(tour);
+  // Flat-priced offers are one price per booking, however many travellers.
+  // That price covers up to the tour's capacity, which is the same limit the
+  // backend and the admin dialog use.
+  const priceIsFlat = hasFixedTotalPrice(tour.slug);
+  // For the combo package and private transport the operator sets the group
+  // size, so the guest never sees a traveller count.
+  const operatorSetsGroupSize = setsGroupSizeToCapacity(tour.slug);
+  const maxGuests = flatPriceGuestLimit(tour);
+  const clampGuests = (value: number) => {
+    const count = Math.max(Math.round(value) || 1, 1);
+    return priceIsFlat ? Math.min(count, maxGuests) : count;
+  };
+  // Every other tour accepts any group size; the operator confirms feasibility
+  // after the booking comes in.
+  const guests = operatorSetsGroupSize ? maxGuests : clampGuests(guestChoice);
   const unitPrice = unitPriceOf(tour);
-  const total = fixedPrice ? unitPrice : unitPrice * guests;
+  const total = priceIsFlat ? unitPrice : unitPrice * guests;
   // The undiscounted price, so a promo booking can show the original total and
   // exactly how much the guest saved.
-  const listTotal = fixedPrice ? tour.price : tour.price * guests;
+  const listTotal = priceIsFlat ? tour.price : tour.price * guests;
   const discountAmount = Math.max(0, listTotal - total);
   const confirmationListTotal = confirmation
-    ? fixedPrice
+    ? priceIsFlat
       ? tour.price
       : tour.price * confirmation.guests
     : 0;
@@ -222,9 +243,14 @@ export default function Book() {
     const fullName = String(data.get("fullName") ?? "").trim();
     const email = String(data.get("email") ?? "").trim();
     const phone = String(data.get("phone") ?? "").trim();
-    const pickup = (pickupMode === "meet"
-      ? pickupMeet.trim() || undefined
-      : pickupHotel.trim() || undefined);
+    const pickup = privateTransfer
+      ? pickupHotel.trim() || undefined
+      : pickupMode === "meet"
+        ? pickupMeet.trim() || undefined
+        : pickupHotel.trim() || undefined;
+    const dropoff = privateTransfer
+      ? dropoffLocation.trim() || undefined
+      : undefined;
     const notes = String(data.get("notes") ?? "").trim();
 
     setSubmitting(true);
@@ -236,14 +262,15 @@ export default function Book() {
         guests,
         fullName,
         email,
-        phone,
+              phone,
       pickup,
-
-        notes: notes || undefined,
-        paymentChoice,
-      });
+      dropoff,
+      notes: notes || undefined,
+      paymentChoice,
+    });
       setPickupHotel("");
       setPickupMeet("");
+      setDropoffLocation("");
       setConfirmation(booking as ConfirmedBooking);
       toast.success(
         "Booking received. Our team will confirm it and send your pickup details.",
@@ -328,6 +355,12 @@ export default function Book() {
                     "Pickup",
                     confirmation.pickup || "Hotel pickup — to be confirmed",
                   ],
+                  ...(confirmation.dropoff
+                    ? ([["Drop-off", confirmation.dropoff]] as [
+                        string,
+                        string,
+                      ][])
+                    : []),
                   [
                     "Payment option",
                     chosenPayment === "online"
@@ -448,7 +481,7 @@ export default function Book() {
                     <p className="text-muted-foreground text-[11.5px] leading-5">
                       {tour.tagline} · {tour.duration} · {tour.region} ·{" "}
                       {peso(unitPrice)}{" "}
-                      {fixedPrice ? "per booking" : "per traveller"}
+                      {priceIsFlat ? "per booking" : "per traveller"}
                     </p>
                   </div>
                 </Step>
@@ -545,11 +578,11 @@ export default function Book() {
                   </p>
                 </div>
 
-                {fixedPrice ? (
+                {operatorSetsGroupSize ? (
                   <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-100 bg-sky-50/60 px-3.5 py-3">
                     <div className="min-w-0">
                       <p className="text-[13px] font-medium">
-                        Fixed price for up to {tour.capacity} travellers
+                        Fixed price for up to {maxGuests} travellers
                       </p>
                       <p className="text-muted-foreground mt-0.5 text-[11px]">
                         The group size is set by the operator, so there is no
@@ -563,14 +596,24 @@ export default function Book() {
                   </div>
                 ) : (
                   <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4">
-                    <p className="text-[13px] font-medium">Travellers</p>
+                    <div className="min-w-0">
+                      <p className="text-[13px] font-medium">Travellers</p>
+                      {priceIsFlat && (
+                        <p className="text-muted-foreground mt-0.5 text-[11px] leading-5">
+                          One fixed price for up to {maxGuests} travellers — the
+                          total stays the same for the whole group.
+                        </p>
+                      )}
+                    </div>
                     <div className="flex items-center gap-3">
                       <Input
                         type="number"
                         min={1}
+                        max={priceIsFlat ? maxGuests : undefined}
                         value={guests}
                         onChange={(event) =>
-                          setGuests(Number(event.target.value) || 1)}
+                          setGuests(clampGuests(Number(event.target.value) || 1))
+                        }
                         className="h-9 w-20 rounded-full border text-center text-[15px] font-semibold tabular-nums"
                         aria-label="Traveller count"
                       />
@@ -581,7 +624,7 @@ export default function Book() {
                           size="icon"
                           className="size-8 rounded-full"
                           onClick={() =>
-                            setGuests((value) => Math.max(1, value - 1))
+                            setGuests((value) => clampGuests(value - 1))
                           }
                           disabled={guests <= 1}
                           aria-label="Remove a traveller"
@@ -594,8 +637,9 @@ export default function Book() {
                           size="icon"
                           className="size-8 rounded-full"
                           onClick={() =>
-                            setGuests((value) => value + 1)
+                            setGuests((value) => clampGuests(value + 1))
                           }
+                          disabled={priceIsFlat && guests >= maxGuests}
                           aria-label="Add a traveller"
                         >
                           <Plus className="size-3.5" />
@@ -665,6 +709,9 @@ export default function Book() {
                         onPickupModeChange={setPickupMode}
                         onPickupHotel={setPickupHotel}
                         onPickupMeet={setPickupMeet}
+                        privateTransfer={privateTransfer}
+                        dropoff={dropoffLocation}
+                        onDropoff={setDropoffLocation}
                       />
                       <div className="space-y-1.5 sm:col-span-2">
                     <Label htmlFor="notes">
@@ -825,19 +872,21 @@ export default function Book() {
                 </div>
                 <div className="flex items-start justify-between gap-4">
                   <dt className="text-muted-foreground flex items-center gap-2">
-                    {pickupMode === "hotel" ? (
+                    {privateTransfer || pickupMode === "hotel" ? (
                       <Hotel className="mt-0.5 size-3.5 shrink-0" />
                     ) : (
                       <MapPin className="mt-0.5 size-3.5 shrink-0" />
                     )}
                     <span className="text-[12.5px] font-medium">
-                      {pickupMode === "hotel"
+                      {privateTransfer
                         ? "Pickup at"
-                        : "Meet up at"}
+                        : pickupMode === "hotel"
+                          ? "Pickup at"
+                          : "Meet up at"}
                     </span>
                   </dt>
                   <dd className="max-w-[62%] text-right text-[11.5px] leading-5 font-medium">
-                    {pickupMode === "hotel"
+                    {privateTransfer || pickupMode === "hotel"
                       ? pickupHotel
                         ? pickupHotel
                         : "—"
@@ -846,13 +895,28 @@ export default function Book() {
                         : "—"}
                   </dd>
                 </div>
+                {privateTransfer && (
+                  <div className="flex items-start justify-between gap-4">
+                    <dt className="text-muted-foreground flex items-center gap-2">
+                      <MapPin className="mt-0.5 size-3.5 shrink-0" />
+                      <span className="text-[12.5px] font-medium">
+                        Drop off at
+                      </span>
+                    </dt>
+                    <dd className="max-w-[62%] text-right text-[11.5px] leading-5 font-medium">
+                      {dropoffLocation ? dropoffLocation : "—"}
+                    </dd>
+                  </div>
+                )}
               </dl>
 
               <div className="mt-5 space-y-1.5 border-t border-border/70 pt-4">
                 <div className="text-muted-foreground flex items-center justify-between text-[12.5px]">
                   <span>
-                    {fixedPrice
-                      ? `Fixed price · up to ${tour.capacity} travellers`
+                    {priceIsFlat
+                      ? operatorSetsGroupSize
+                        ? `Fixed price · up to ${maxGuests} travellers`
+                        : `Fixed price · ${guests} ${guests === 1 ? "traveller" : "travellers"}`
                       : `${peso(unitPrice)} × ${guests}`}
                   </span>
                   <span className="tabular-nums">{peso(total)}</span>

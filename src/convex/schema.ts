@@ -61,6 +61,8 @@ const schema = defineSchema(
       email: v.string(),
       phone: v.string(),
       pickup: v.optional(v.string()),
+      /** Where the guest is going — collected for private transfers/vans. */
+      dropoff: v.optional(v.string()),
       notes: v.optional(v.string()),
       // A new booking starts as "pending" until an administrator confirms it.
       status: v.union(
@@ -239,6 +241,17 @@ const schema = defineSchema(
       specialInstructions: v.optional(v.string()),
       updatedAt: v.number(),
     }).index("by_slug", ["slug"]),
+
+    // main destination headings shown above each group of tour offers on the
+    // guest homepage, managed from the admin Tour Title screen. Keeping them
+    // in their own table means renaming a heading never touches a tour.
+    tourTitles: defineTable({
+      area: v.string(), // area slug, e.g. "cebu-city" or "moalboal"
+      title: v.string(),
+      // position of the heading on the guest homepage; lower numbers first
+      sortOrder: v.number(),
+      updatedAt: v.number(),
+    }).index("by_area", ["area"]),
 
     // singleton document holding editable website content, logo and
     // online-payment details

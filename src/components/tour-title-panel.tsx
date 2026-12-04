@@ -2,12 +2,20 @@ import type { Tour } from "@/convex/tourCatalog";
 import { MapPin } from "lucide-react";
 
 /**
- * Panel A of a bundled tour on the guest homepage: a rectangular title panel
- * that belongs to exactly one route. Its offer panel sits directly underneath
- * it. Tours added from the admin portal get no panel of their own — their
- * offer slots in under the panel of the area they belong to.
+ * A destination heading on the guest homepage. Its text comes from the admin
+ * Tour Title screen, so it stays separate from every individual tour shown
+ * underneath it. The offer cards for the area sit directly below.
  */
-export function TourTitlePanel({ tour, index }: { tour: Tour; index: number }) {
+export function TourTitlePanel({
+  tour,
+  title,
+  index,
+}: {
+  tour: Tour;
+  /** Admin-managed heading; falls back to the tour's own title. */
+  title?: string;
+  index: number;
+}) {
   // Tours added in the admin portal carry the area slug as their category, so
   // "moalboal" is shown as "Moalboal" instead of the raw value.
   const categoryLabel = (tour.category ?? "")
@@ -29,7 +37,7 @@ export function TourTitlePanel({ tour, index }: { tour: Tour; index: number }) {
             {categoryLabel ? ` · ${categoryLabel}` : ""}
           </p>
           <h3 className="mt-1 truncate font-serif text-[1.3rem] leading-tight text-[#08243d]">
-            {tour.shortName || tour.name}
+            {title || tour.shortName || tour.name}
           </h3>
         </div>
 

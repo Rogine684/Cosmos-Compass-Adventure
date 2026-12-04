@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
+import { tourAreaSlug } from "@/convex/tourCatalog";
 import { useAuth } from "@/hooks/use-auth";
 import { ADMIN_EMAIL } from "@/convex/config";
 import { cn } from "@/lib/utils";
@@ -98,7 +99,7 @@ const NAV_GROUPS: AdminNavGroup[] = [
     title: "Tour Management",
     items: [
       {
-        label: "Tour List",
+        label: "Tour Title",
         href: "/admin/tours",
         icon: ListChecks,
         end: true,
@@ -134,7 +135,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/admin/transaction-history": "Transaction History",
   "/admin/guests": "Guest Control",
   "/admin/reviews": "Guest Reviews",
-  "/admin/tours": "Tour Management",
+  "/admin/tours": "Tour Title",
   ...ADMIN_CATEGORY_PAGE_TITLES,
   "/admin/payments": "Online Payment",
   "/admin/chat": "Customer Support",
@@ -195,7 +196,11 @@ function AdminNav({
         for (const tour of tours ?? []) {
           // Skip catalog tours that already have sidebar entries
           if (catalogSlugs.has(tour.slug)) continue;
-          const href = `/admin/tours/${tour.category || tour.slug}/manage`;
+          // The category may be a free-text label ("City Tour/ Heritage") or
+          // blank, neither of which is a usable URL segment. Resolve it to the
+          // area slug so the link opens the right category page.
+          const area = tourAreaSlug(tour) ?? tour.slug;
+          const href = `/admin/tours/${area}/manage`;
           if (seen.has(href)) continue;
           seen.add(href);
           items.push({

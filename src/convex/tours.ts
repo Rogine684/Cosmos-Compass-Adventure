@@ -219,7 +219,18 @@ export async function getTours(ctx: QueryCtx): Promise<Tour[]> {
     return a.index - b.index;
   });
 
-  return positioned.map((row) => row.tour);
+  // Older tours were saved with an automatic "Short" suffix on their label
+  // ("Moalboal Free Diving Short"). Strip it on the way out so every listing
+  // and editor shows the real tour name, and the next save stores it clean.
+  return positioned.map((row) => ({
+    ...row.tour,
+    shortName: cleanShortName(row.tour.shortName, row.tour.name),
+  }));
+}
+
+function cleanShortName(value: string | undefined, fallback: string) {
+  const cleaned = (value ?? "").replace(/\s+short$/i, "").trim();
+  return cleaned || fallback;
 }
 
 export async function getTour(ctx: QueryCtx, slug: string) {
@@ -246,7 +257,7 @@ export const get = query({
 export const create = mutation({
   args: {
     name: v.string(),
-    shortName: v.optional(v.string()),
+    shortName: v.string(),
     price: v.number(),
     capacity: v.number(),
     capacityLabel: v.optional(v.string()),
@@ -308,7 +319,7 @@ export const create = mutation({
       ...TOURS.map((tour) => tour.slug),
       ...rows.map((row) => row.slug),
     ]);
-    const base = slugify(name) || `tour-${Date.now()}`;
+        const base = slugify(name) || `tour-${Date.now()}`;
     let slug = base;
     let suffix = 2;
     while (taken.has(slug)) {
@@ -316,10 +327,14 @@ export const create = mutation({
       suffix += 1;
     }
 
+    // The label shown next to a tour is its own name, never the name with a
+    // suffix tacked on the end.
+    const shortName = args.shortName?.trim() || name;
+
     await ctx.db.insert("tours", {
       slug,
       name,
-      shortName: args.shortName?.trim() || name,
+      shortName,
       region: args.region?.trim() || "Cebu",
       duration: args.duration?.trim() || "Day tour",
       departure: args.departure?.trim() || "Morning",
@@ -443,14 +458,14 @@ export const update = mutation({
         Object.entries(args).filter(
           ([key, value]) =>
             key !== "slug" &&
-            key !== "shortName" &&
             key !== "discountPrice" &&
             value !== undefined,
         ),
       ),
-      ...(args.shortName === undefined
-        ? {}
-        : { shortName: args.shortName.trim() || undefined }),
+      // Always include shortName - if not provided, keep existing value
+      ...(args.shortName !== undefined
+        ? { shortName: args.shortName.trim() }
+        : {}),
       // Clearing the discount field sends null (or a non-positive number):
       // write undefined so the override is dropped and the tour falls back to
       // its normal price.

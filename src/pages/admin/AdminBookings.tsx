@@ -14,6 +14,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  flatPriceGuestLimit,
+  hasFixedTotalPrice,
+} from "@/convex/tourCatalog";
 import { longDate, peso, slotLabel, todayIso } from "@/lib/format";
 import {
   Select,
@@ -102,6 +106,7 @@ type Row = {
   email: string;
   phone: string;
   pickup?: string;
+  dropoff?: string;
   notes?: string;
   status: BookingStatus;
   paymentStatus?: AdminPaymentStatus;
@@ -179,6 +184,16 @@ function EditBookingForm({
   onSaved: (row: Row) => void;
 }) {
   const updateBooking = useMutation(api.admin.updateBooking);
+  // A flat-price offer covers the group its capacity allows, so staff edits
+  // stop at the same number guests can book at that one price.
+  const priceIsFlat = hasFixedTotalPrice(booking.tourSlug);
+  const tourInfo = useQuery(api.tours.get, { slug: booking.tourSlug });
+  const maxGuests = priceIsFlat ? flatPriceGuestLimit(tourInfo ?? {}) : 60;
+  // A booking can already be above the capacity (booked before the cap, or the
+  // capacity was lowered). Its count stays editable so the rest of the details
+  // can still be fixed, but it cannot grow any further.
+  const guestLimit = priceIsFlat ? Math.max(maxGuests, booking.guests) : 60;
+  const overCapacity = priceIsFlat && booking.guests > maxGuests;
   const [open, setOpen] = useState(false);
   const [date, setDate] = useState(booking.date);
   const [slot, setSlot] = useState(booking.slot);
@@ -186,6 +201,7 @@ function EditBookingForm({
   const [fullName, setFullName] = useState(booking.fullName);
   const [phone, setPhone] = useState(booking.phone);
   const [pickup, setPickup] = useState(booking.pickup ?? "");
+  const [dropoff, setDropoff] = useState(booking.dropoff ?? "");
   const [notes, setNotes] = useState(booking.notes ?? "");
   const [busy, setBusy] = useState(false);
 
@@ -200,6 +216,7 @@ function EditBookingForm({
         fullName,
         phone,
         pickup,
+        dropoff: dropoff || undefined,
         notes,
       });
       onSaved(updated as unknown as Row);
@@ -222,7 +239,8 @@ function EditBookingForm({
             Edit booking
           </p>
           <p className="text-muted-foreground text-[11px]">
-            Change the date, time, guests or pickup when the guest asks.
+            Change the date, time, guests, pickup or drop-off when the guest
+            asks.
           </p>
         </div>
         <Button
@@ -273,11 +291,35 @@ function EditBookingForm({
             id="edit-guests"
             type="number"
             min={1}
-            max={60}
+            max={guestLimit}
             value={guests}
-            onChange={(event) => setGuests(event.target.value)}
+            onChange={(event) =>
+              setGuests(
+                priceIsFlat
+                  ? String(
+                      Math.min(
+                        Math.max(Number(event.target.value) || 1, 1),
+                        guestLimit,
+                      ),
+                    )
+                  : event.target.value,
+              )
+            }
             className="h-9"
           />
+          {overCapacity ? (
+            <p className="text-[10.5px] leading-4 text-amber-700">
+              This booking has {booking.guests} travellers — above the{" "}
+              {maxGuests} this one price covers. Lower it to {maxGuests}, or
+              keep it while you arrange extra transport.
+            </p>
+          ) : (
+            priceIsFlat && (
+              <p className="text-muted-foreground text-[10.5px] leading-4">
+                One price covers up to {maxGuests} travellers.
+              </p>
+            )
+          )}
         </div>
         <div className="space-y-1">
           <Label htmlFor="edit-phone" className="text-[11.5px]">
@@ -309,6 +351,21 @@ function EditBookingForm({
             id="edit-pickup"
             value={pickup}
             onChange={(event) => setPickup(event.target.value)}
+            className="h-9"
+          />
+        </div>
+        <div className="space-y-1 sm:col-span-2">
+          <Label htmlFor="edit-dropoff" className="text-[11.5px]">
+            Drop-off location{" "}
+            <span className="text-muted-foreground font-normal">
+              (private transfers)
+            </span>
+          </Label>
+          <Input
+            id="edit-dropoff"
+            value={dropoff}
+            onChange={(event) => setDropoff(event.target.value)}
+            placeholder="e.g. Kawasan Falls, Badian"
             className="h-9"
           />
         </div>
@@ -619,6 +676,13 @@ export default function AdminBookings() {
                         <p className="text-[11px] text-muted-foreground">
                           {row.email}
                         </p>
+                        {(row.pickup || row.dropoff) && (
+                          <p className="mt-0.5 text-[11px] leading-5 text-slate-600">
+                            {row.pickup && <>Pickup: {row.pickup}</>}
+                            {row.pickup && row.dropoff && " · "}
+                            {row.dropoff && <>Drop-off: {row.dropoff}</>}
+                          </p>
+                        )}
                       </td>
                       <td className="px-4 py-3 text-slate-700">
                         {row.tourName}
@@ -719,6 +783,13 @@ export default function AdminBookings() {
                     {row.tourName} · {longDate(row.date)} · {row.guests} guest
                     {row.guests === 1 ? "" : "s"}
                   </p>
+                  {(row.pickup || row.dropoff) && (
+                    <p className="text-[11px] leading-5 text-slate-600">
+                      {row.pickup && <>Pickup: {row.pickup}</>}
+                      {row.pickup && row.dropoff && " · "}
+                      {row.dropoff && <>Drop-off: {row.dropoff}</>}
+                    </p>
+                  )}
                   <div className="flex items-center gap-2">
                     <StatusPill
                       label={row.paymentStatus ?? "pending"}
@@ -815,6 +886,9 @@ export default function AdminBookings() {
                   ],
                   ["Guests", String(selected.guests)],
                   ["Pickup", selected.pickup || "To be confirmed"],
+                  ...(selected.dropoff
+                    ? ([["Drop-off", selected.dropoff]] as [string, string][])
+                    : []),
                   ["Notes", selected.notes || "—"],
                   [
                     "Payment option",

@@ -61,7 +61,11 @@ describe("admin booking edits", () => {
     await expect(
       t.withIdentity({ subject: guestId }).mutation(api.admin.updateBooking, {
         bookingId: guestBookingId,
+        date: "2026-12-05",
+        slot: "13:00",
         guests: 4,
+        fullName: "Test Guest",
+        phone: "09171234567",
       }),
     ).rejects.toThrow(/Administrator access only/i);
   });
@@ -89,15 +93,54 @@ describe("admin booking edits", () => {
       phone: "09998887777",
       pickup: "Ayala Center Cebu",
       notes: "Picked up at the lobby",
-      total: 4 * 1850,
+      // The Cebu City Tour is sold at one price per booking, so extra
+      // travellers never change what the guest pays.
+      total: 2 * 1850,
     });
   });
 
-  test("the seat limit still applies when moving a booking", async () => {
+  test("a per-guest tour follows the new group size", async () => {
+    const { t, adminId, guestId } = await setup();
+
+    const bookingId = await t.run((ctx) =>
+      ctx.db.insert("bookings", {
+        userId: guestId,
+        reference: "CCA-TEST3",
+        tourSlug: "moalboal",
+        tourName: "Moalboal Snorkeling Adventure",
+        date: "2026-12-02",
+        slot: "06:00",
+        guests: 2,
+        total: 2 * 2400,
+        fullName: "Offer Guest",
+        email: "guest@example.com",
+        phone: "09171234567",
+        status: "confirmed",
+        createdAt: Date.now(),
+      }),
+    );
+
+    await t
+      .withIdentity({ subject: adminId })
+      .mutation(api.admin.updateBooking, {
+        bookingId,
+        date: "2026-12-02",
+        slot: "06:00",
+        guests: 4,
+        fullName: "Offer Guest",
+        phone: "09171234567",
+      });
+
+    const booking = await t.run((ctx) => ctx.db.get(bookingId));
+    // The rate the guest booked at is kept, now for four travellers.
+    expect(booking).toMatchObject({ guests: 4, total: 4 * 2400 });
+  });
+
+  test("moving a booking leaves other bookings on that slot alone", async () => {
     const { t, adminId, guestId, guestBookingId } = await setup();
 
-    // Six seats already taken on the afternoon departure.
-    await t.run((ctx) =>
+    // Six travellers already on the afternoon departure.
+    const otherId = await t.run((ctx) =>
       ctx.db.insert("bookings", {
         userId: guestId,
         reference: "CCA-TEST2",
@@ -115,31 +158,126 @@ describe("admin booking edits", () => {
       }),
     );
 
-    // 6 + 7 = 13 seats on a 12-seat tour, so this move is rejected.
+    await t
+      .withIdentity({ subject: adminId })
+      .mutation(api.admin.updateBooking, {
+        bookingId: guestBookingId,
+        date: "2026-12-05",
+        slot: "13:00",
+        guests: 7,
+        fullName: "Test Guest",
+        phone: "09171234567",
+      });
+
+    const moved = await t.run((ctx) => ctx.db.get(guestBookingId));
+    expect(moved).toMatchObject({
+      date: "2026-12-05",
+      slot: "13:00",
+      guests: 7,
+      total: 2 * 1850,
+    });
+
+    const other = await t.run((ctx) => ctx.db.get(otherId));
+    expect(other).toMatchObject({ guests: 6, total: 6 * 1850 });
+  });
+
+  test("staff cannot raise a flat-price booking past its capacity", async () => {
+    const { t, adminId, guestBookingId } = await setup();
+
     await expect(
       t.withIdentity({ subject: adminId }).mutation(api.admin.updateBooking, {
         bookingId: guestBookingId,
         date: "2026-12-05",
         slot: "13:00",
-        guests: 7,
+        guests: 30,
+        fullName: "Test Guest",
+        phone: "09171234567",
       }),
-    ).rejects.toThrow(/Only 6 seats left/i);
+    ).rejects.toThrow(/up to 12 travellers/i);
 
-    // A rejected move leaves the booking exactly as it was.
     const booking = await t.run((ctx) => ctx.db.get(guestBookingId));
-    expect(booking?.date).toBe("2026-12-01");
     expect(booking?.guests).toBe(2);
   });
 
-  test("an invalid or missing date is rejected", async () => {
+  test("an over-capacity booking can still have its details fixed", async () => {
+    const { t, adminId, guestId } = await setup();
+
+    const bookingId = await t.run((ctx) =>
+      ctx.db.insert("bookings", {
+        userId: guestId,
+        reference: "CCA-OVERCAP",
+        tourSlug: "cebu-city",
+        tourName: "Cebu City Heritage & Skyline",
+        date: "2026-12-02",
+        slot: "08:00",
+        guests: 20,
+        total: 1850,
+        fullName: "Big Group",
+        email: "guest@example.com",
+        phone: "09171234567",
+        status: "confirmed",
+        createdAt: Date.now(),
+      }),
+    );
+
+    // The phone number can still be corrected while the count stays as booked.
+    await t
+      .withIdentity({ subject: adminId })
+      .mutation(api.admin.updateBooking, {
+        bookingId,
+        date: "2026-12-02",
+        slot: "08:00",
+        guests: 20,
+        fullName: "Big Group",
+        phone: "09998887777",
+      });
+
+    let booking = await t.run((ctx) => ctx.db.get(bookingId));
+    expect(booking).toMatchObject({ phone: "09998887777", guests: 20 });
+
+    // Bringing the group back inside the cap is allowed.
+    await t
+      .withIdentity({ subject: adminId })
+      .mutation(api.admin.updateBooking, {
+        bookingId,
+        date: "2026-12-02",
+        slot: "08:00",
+        guests: 12,
+        fullName: "Big Group",
+        phone: "09998887777",
+      });
+    booking = await t.run((ctx) => ctx.db.get(bookingId));
+    expect(booking?.guests).toBe(12);
+
+    // It still cannot grow past the cap.
+    await expect(
+      t.withIdentity({ subject: adminId }).mutation(api.admin.updateBooking, {
+        bookingId,
+        date: "2026-12-02",
+        slot: "08:00",
+        guests: 25,
+        fullName: "Big Group",
+        phone: "09998887777",
+      }),
+    ).rejects.toThrow(/one price for up to 12 travellers/i);
+  });
+
+  test("an invalid date is rejected and the booking is untouched", async () => {
     const { t, adminId, guestBookingId } = await setup();
 
     await expect(
       t.withIdentity({ subject: adminId }).mutation(api.admin.updateBooking, {
         bookingId: guestBookingId,
         date: "05/12/2026",
+        slot: "13:00",
+        guests: 2,
+        fullName: "Test Guest",
+        phone: "09171234567",
       }),
     ).rejects.toThrow(/valid activity date/i);
+
+    const booking = await t.run((ctx) => ctx.db.get(guestBookingId));
+    expect(booking?.date).toBe("2026-12-01");
   });
 });
 
@@ -156,5 +294,45 @@ describe("guest booking rows", () => {
       .withIdentity({ subject: adminId })
       .query(api.bookings.listMine, {});
     expect(adminRows).toEqual([]);
+  });
+});
+
+describe("fixed-price traveller cap", () => {
+  const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+
+  test("a flat-price tour rejects a group larger than its capacity", async () => {
+    const { t, guestId } = await setup();
+
+    await expect(
+      t.withIdentity({ subject: guestId }).mutation(api.bookings.create, {
+        tourSlug: "cebu-city",
+        date: tomorrow,
+        slot: "08:00",
+        guests: 30,
+        fullName: "Big Group",
+        email: "guest@example.com",
+        phone: "09171234567",
+        paymentChoice: "cash",
+      }),
+    ).rejects.toThrow(/up to 12 travellers/i);
+  });
+
+  test("a group inside the capacity is booked at the one flat price", async () => {
+    const { t, guestId } = await setup();
+
+    const booking = await t
+      .withIdentity({ subject: guestId })
+      .mutation(api.bookings.create, {
+        tourSlug: "cebu-city",
+        date: tomorrow,
+        slot: "08:00",
+        guests: 8,
+        fullName: "Group Of Eight",
+        email: "guest@example.com",
+        phone: "09171234567",
+        paymentChoice: "cash",
+      });
+
+    expect(booking).toMatchObject({ guests: 8, total: 1850 });
   });
 });

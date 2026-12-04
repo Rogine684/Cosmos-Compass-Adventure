@@ -8,6 +8,10 @@ interface PickupOptionRowProps {
   onPickupModeChange: (mode: "hotel" | "meet") => void;
   onPickupHotel: (value: string) => void;
   onPickupMeet: (value: string) => void;
+  /** Private transportation (van rental): we always need both ends of the trip. */
+  privateTransfer?: boolean;
+  dropoff?: string;
+  onDropoff?: (value: string) => void;
 }
 
 export function PickupOptionRow({
@@ -17,6 +21,9 @@ export function PickupOptionRow({
   onPickupModeChange,
   onPickupHotel,
   onPickupMeet,
+  privateTransfer = false,
+  dropoff = "",
+  onDropoff,
 }: PickupOptionRowProps) {
   function onChange(mode: "hotel" | "meet", raw: string) {
     if (mode === "hotel") {
@@ -26,6 +33,46 @@ export function PickupOptionRow({
       onPickupModeChange("meet");
       onPickupMeet(raw);
     }
+  }
+
+  // A private van has no station to meet at: the driver comes to the guest and
+  // takes them wherever they are going, so both places are required.
+  if (privateTransfer) {
+    return (
+      <div className="space-y-1.5 sm:col-span-2">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="pickup-hotel">Pickup location</Label>
+            <Input
+              id="pickup-hotel"
+              name="pickup-hotel"
+              value={pickupHotel}
+              onChange={(event) => {
+                onPickupModeChange("hotel");
+                onPickupHotel(event.target.value);
+              }}
+              placeholder="e.g. Quest Hotel, Cebu City"
+              required
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="dropoff-location">Drop-off location</Label>
+            <Input
+              id="dropoff-location"
+              name="dropoff-location"
+              value={dropoff}
+              onChange={(event) => onDropoff?.(event.target.value)}
+              placeholder="e.g. Kawasan Falls, Badian"
+              required
+            />
+          </div>
+        </div>
+        <p className="text-[11px] text-muted-foreground px-1">
+          Tell us where to pick you up and where you are going — your driver
+          plans the route from these two places.
+        </p>
+      </div>
+    );
   }
 
   return (

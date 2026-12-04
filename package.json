@@ -9,7 +9,8 @@
     "lint": "eslint .",
     "test": "vitest run",
     "format": "prettier --write .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "check:backend": "node scripts/check-convex-functions.mjs"
   },
   "dependencies": {
     "@convex-dev/auth": "^0.0.90",

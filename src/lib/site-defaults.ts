@@ -48,7 +48,7 @@ export const SITE_DEFAULTS = {
     },
     {
       title: "Free cancellation",
-      copy: "Plans change. Cancel up to 12 hours before departure at no cost.",
+      copy: "Guests may cancel their booking free of charge within 12 hours after booking.",
     },
     {
       title: "4.8 average rating",

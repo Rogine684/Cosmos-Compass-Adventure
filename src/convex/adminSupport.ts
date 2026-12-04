@@ -188,6 +188,7 @@ export const recentBookings = query({
         paymentStatus: row.paymentStatus ?? "pending",
         paymentChoice: row.paymentChoice ?? "cash",
         pickup: row.pickup ?? "",
+        dropoff: row.dropoff ?? "",
         notes: row.notes ?? "",
         createdAt: row.createdAt,
       }));

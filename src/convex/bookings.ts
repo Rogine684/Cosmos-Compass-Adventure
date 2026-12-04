@@ -2,7 +2,7 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { getTour } from "./tours";
-import { isFixedPriceTour } from "./tourCatalog";
+import { flatPriceGuestLimit, hasFixedTotalPrice } from "./tourCatalog";
 import { ROLES } from "./schema";
 import { notifyAdminDesk, notifyGuest } from "./notify";
 
@@ -64,6 +64,7 @@ export const create = mutation({
     email: v.string(),
     phone: v.string(),
     pickup: v.optional(v.string()),
+    dropoff: v.optional(v.string()),
     notes: v.optional(v.string()),
     paymentChoice: v.optional(v.union(v.literal("cash"), v.literal("online"))),
   },
@@ -101,15 +102,23 @@ export const create = mutation({
     if (!TIME_PATTERN.test(args.slot)) {
       throw new ConvexError("Please choose a valid start time.");
     }
-    const fixedPrice = isFixedPriceTour(tour.slug);
+    const priceIsFlat = hasFixedTotalPrice(tour.slug);
     const guests = args.guests;
+    // A flat price covers the group the tour's capacity is set to, so a guest
+    // can never book more travellers than that for the one price.
+    const maxGuests = flatPriceGuestLimit(tour);
+    if (priceIsFlat && guests > maxGuests) {
+      throw new ConvexError(
+        `${tour.name} is one price for up to ${maxGuests} travellers. Message us if your group is bigger and we will arrange it for you.`,
+      );
+    }
     // A tour on promotion is booked at the promo price, so the discount the
     // guest saw on the card is what the booking, payments and admin panel show.
     const unitPrice =
       tour.discountPrice && tour.discountPrice > 0
         ? tour.discountPrice
         : tour.price;
-    const total = fixedPrice ? unitPrice : unitPrice * guests;
+    const total = priceIsFlat ? unitPrice : unitPrice * guests;
 
     const fullName = args.fullName.trim();
     const email = args.email.trim();
@@ -123,6 +132,8 @@ export const create = mutation({
     if (phone.replace(/\D/g, "").length < 7) {
       throw new ConvexError("Please enter a reachable phone number.");
     }
+    const pickup = args.pickup?.trim() ?? "";
+    const dropoff = args.dropoff?.trim() ?? "";
 
     const bookingId = await ctx.db.insert("bookings", {
       userId,
@@ -136,7 +147,8 @@ export const create = mutation({
       fullName,
       email,
       phone,
-      pickup: args.pickup?.trim() || undefined,
+      pickup: pickup || undefined,
+      dropoff: dropoff || undefined,
       notes: args.notes?.trim() || undefined,
       status: "pending",
       paymentStatus: "pending",
@@ -159,7 +171,7 @@ export const create = mutation({
     // alert for each new booking.
     await notifyAdminDesk(ctx, {
       title: `New booking ${booking!.reference} needs confirmation`,
-      body: `${fullName} booked ${tour.name} on ${args.date} at ${args.slot} for ${guests} guest${guests === 1 ? "" : "s"} (${total} PHP).`,
+      body: `${fullName} booked ${tour.name} on ${args.date} at ${args.slot} for ${guests} guest${guests === 1 ? "" : "s"} (${total} PHP).${pickup ? ` Pickup: ${pickup}.` : ""}${dropoff ? ` Drop-off: ${dropoff}.` : ""}`,
       link: "/admin/bookings",
       tag: `admin-booking-${bookingId}`,
     });
