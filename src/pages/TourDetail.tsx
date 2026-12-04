@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { api } from "@/convex/_generated/api";
 import {
   TOURS,
-  flatPriceGuestLimit,
+  flatPriceTravellerText,
+  groupSizeLine,
   isFlatPriceOffer,
   isTourSlug,
 } from "@/convex/tourCatalog";
@@ -292,7 +293,7 @@ export default function TourDetail() {
                 </span>
                 <span className="flex items-center gap-1.5">
                   <Users className="size-4 text-primary" />{" "}
-                  {tour.capacityLabel?.trim() || `Max ${tour.capacity} guests`}
+                  {groupSizeLine(tour)}
                 </span>
               </div>
             </section>
@@ -447,9 +448,7 @@ export default function TourDetail() {
               )}
               {isFlatPriceOffer(tour) && (
                 <p className="mt-1 text-[11.5px] text-muted-foreground">
-                  for up to{" "}
-                  {tour.capacityLabel?.trim() ||
-                    `${flatPriceGuestLimit(tour)} guests`}
+                  for up to {flatPriceTravellerText(tour)}
                 </p>
               )}
               <p className="mt-1 text-[11.5px] text-slate-500">
@@ -474,9 +473,7 @@ export default function TourDetail() {
                     <Users className="size-3.5" /> Group size
                   </dt>
                   <dd className="font-medium">
-                    {tour.groupLabel?.trim() ||
-                      tour.capacityLabel?.trim() ||
-                      `Max ${tour.capacity}`}
+                    {tour.groupLabel?.trim() || groupSizeLine(tour)}
                   </dd>
                 </div>
               </dl>

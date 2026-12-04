@@ -175,25 +175,6 @@ export const create = mutation({
       tag: `admin-booking-${bookingId}`,
     });
 
-    // Temporary trace so we can see which gate a failed submit hit.
-    console.log(
-      "[booking.create]",
-      "trace:",
-      "auth_ok,user_ok,blocked_ok,tour_ok,date_ok,slot_ok,fields_ok,inserted",
-      "reference:",
-      booking!.reference,
-      "tour:",
-      tour.slug,
-      "date:",
-      args.date,
-      "slot:",
-      args.slot,
-      "guests:",
-      guests,
-      "total:",
-      total,
-    );
-
     return booking!;
   },
 });

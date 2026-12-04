@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import {
-  flatPriceGuestLimit,
+  flatPriceTravellerText,
+  groupSizeLine,
   isFlatPriceOffer,
   type Tour,
 } from "@/convex/tourCatalog";
@@ -98,9 +99,7 @@ export function TourOfferCard({ tour }: { tour: Tour }) {
               )}
               {priceIsFlat && (
                 <p className="text-[11px] text-muted-foreground">
-                  for up to{" "}
-                  {tour.capacityLabel?.trim() ||
-                    `${flatPriceGuestLimit(tour)} guests`}
+                  for up to {flatPriceTravellerText(tour)}
                 </p>
               )}
             </div>
@@ -126,7 +125,7 @@ export function TourOfferCard({ tour }: { tour: Tour }) {
               <dt className="sr-only">Group size</dt>
               <dd>
                 {tour.groupLabel?.trim() ||
-                  `Group · ${tour.capacityLabel?.trim() || `max ${tour.capacity} guests`}`}
+                  `Group · ${groupSizeLine(tour)}`}
               </dd>
             </div>
           </dl>

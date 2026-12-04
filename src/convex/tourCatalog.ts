@@ -608,15 +608,13 @@ export function isTourSlug(value: string): value is TourSlug {
 }
 
 /**
- * Every tour sold at one flat price per booking, whatever the group size. The
- * one price covers up to the tour's capacity — the same limit the booking form,
- * the backend and the admin dialog enforce.
+ * Every tour sold at one flat price per booking, whatever the group size: the
+ * Cebu City Tour and the private van rental. The one price covers up to the
+ * tour's capacity — the same limit the booking form, the backend and the admin
+ * dialog enforce. Offers an administrator adds to Private Transportation are
+ * covered by their category (see `isFlatPriceOffer`), not by a slug here.
  */
-export const FIXED_PRICE_SLUGS = [
-  "combo-package",
-  "private-transport",
-  "cebu-city",
-] as const;
+export const FIXED_PRICE_SLUGS = ["private-transport", "cebu-city"] as const;
 
 export function hasFixedTotalPrice(slug: string): boolean {
   return (FIXED_PRICE_SLUGS as readonly string[]).includes(slug);
@@ -649,15 +647,46 @@ export function isPrivateTransferTour(tour: {
 }
 
 /**
- * Offers sold as one price for the whole group: the flat-price catalog tours
- * (Cebu City, combo package, van rental) plus every Private Transportation
- * offer, including ones an administrator added — for those the category is
- * what marks it, not the slug. The price covers up to the tour's capacity and
- * the operator sets the group size, so guests never pick a traveller count.
+ * Offers sold as one price for the whole group: the Cebu City Tour and the van
+ * rental, plus every Private Transportation offer, including ones an
+ * administrator added — for those the category is what marks it, not the slug.
+ * The price covers up to the tour's capacity and the operator sets the group
+ * size, so guests never pick a traveller count.
  */
 export function isFlatPriceOffer(tour: {
   slug: string;
   category?: string;
 }): boolean {
   return hasFixedTotalPrice(tour.slug) || isPrivateTransferTour(tour);
+}
+
+/** "12 travellers" — the group one flat price covers. */
+export function flatPriceTravellerText(
+  tour?: { capacity?: number } | null,
+): string {
+  return `${flatPriceGuestLimit(tour)} travellers`;
+}
+
+/** "Up to 12 travellers" — the group one flat price covers. */
+export function flatPriceGroupLine(
+  tour?: { capacity?: number } | null,
+): string {
+  return `Up to ${flatPriceTravellerText(tour)}`;
+}
+
+/**
+ * The group line guests see for an offer. A flat-price booking always covers
+ * the tour's whole capacity, so that number is stated plainly; the operator's
+ * free-text capacity note describes who the tour suits ("Solo/Friends/Family/
+ * Partner") and would read wrongly after "for up to". A per-guest tour keeps
+ * that note exactly as the operator wrote it.
+ */
+export function groupSizeLine(tour: {
+  slug: string;
+  category?: string;
+  capacity?: number;
+  capacityLabel?: string;
+}): string {
+  if (isFlatPriceOffer(tour)) return flatPriceGroupLine(tour);
+  return tour.capacityLabel?.trim() || `Max ${tour.capacity ?? 12} guests`;
 }
