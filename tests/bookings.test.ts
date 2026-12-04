@@ -317,6 +317,23 @@ describe("fixed-price traveller cap", () => {
     ).rejects.toThrow(/up to 12 travellers/i);
   });
 
+  test("a booking must have at least one traveller", async () => {
+    const { t, guestId } = await setup();
+
+    await expect(
+      t.withIdentity({ subject: guestId }).mutation(api.bookings.create, {
+        tourSlug: "moalboal",
+        date: tomorrow,
+        slot: "06:00",
+        guests: 0,
+        fullName: "Test Guest",
+        email: "guest@example.com",
+        phone: "09171234567",
+        paymentChoice: "cash",
+      }),
+    ).rejects.toThrow(/at least one traveller/i);
+  });
+
   test("a group inside the capacity is booked at the one flat price", async () => {
     const { t, guestId } = await setup();
 

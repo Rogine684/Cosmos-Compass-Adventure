@@ -1,5 +1,9 @@
 import { Button } from "@/components/ui/button";
-import { hasFixedTotalPrice, type Tour } from "@/convex/tourCatalog";
+import {
+  flatPriceGuestLimit,
+  hasFixedTotalPrice,
+  type Tour,
+} from "@/convex/tourCatalog";
 import { peso } from "@/lib/format";
 import { tourGradient } from "@/lib/tour-theme";
 import { Link } from "react-router";
@@ -94,7 +98,9 @@ export function TourOfferCard({ tour }: { tour: Tour }) {
               )}
               {priceIsFlat && (
                 <p className="text-[11px] text-muted-foreground">
-                  for up to {tour.capacityLabel?.trim() || `${tour.capacity} guests`}
+                  for up to{" "}
+                  {tour.capacityLabel?.trim() ||
+                    `${flatPriceGuestLimit(tour)} guests`}
                 </p>
               )}
             </div>

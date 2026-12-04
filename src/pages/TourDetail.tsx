@@ -3,7 +3,12 @@ import { FestivePill, Snowfall } from "@/components/christmas";
 import { TourOfferCard } from "@/components/tour-offer-card";
 import { Button } from "@/components/ui/button";
 import { api } from "@/convex/_generated/api";
-import { TOURS, hasFixedTotalPrice, isTourSlug } from "@/convex/tourCatalog";
+import {
+  TOURS,
+  flatPriceGuestLimit,
+  hasFixedTotalPrice,
+  isTourSlug,
+} from "@/convex/tourCatalog";
 import { longDate, peso, todayIso } from "@/lib/format";
 import { jumpToTop } from "@/lib/scroll";
 import { tourGradient } from "@/lib/tour-theme";
@@ -446,7 +451,9 @@ export default function TourDetail() {
               )}
               {hasFixedTotalPrice(tour.slug) && (
                 <p className="mt-1 text-[11.5px] text-muted-foreground">
-                  for up to {tour.capacityLabel?.trim() || `${tour.capacity} guests`}
+                  for up to{" "}
+                  {tour.capacityLabel?.trim() ||
+                    `${flatPriceGuestLimit(tour)} guests`}
                 </p>
               )}
               <p className="mt-1 text-[11.5px] text-slate-500">

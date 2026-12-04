@@ -365,14 +365,15 @@ export const updateBooking = mutation({
       throw new ConvexError("Please enter at least one traveller.");
     }
 
+    const priceIsFlat = hasFixedTotalPrice(booking.tourSlug);
     // A flat-price offer covers the group its capacity allows, so a staff edit
     // can never raise it past what a guest is able to book at that one price.
     // A booking may already sit above the capacity (it was booked before the
     // cap, or the capacity was lowered later): staff must still be able to fix
     // its details and bring the count down, they just can't grow it further.
-    if (hasFixedTotalPrice(booking.tourSlug)) {
+    if (priceIsFlat) {
       const tour = await getTour(ctx, booking.tourSlug);
-      const maxGuests = flatPriceGuestLimit(tour ?? {});
+      const maxGuests = flatPriceGuestLimit(tour);
       if (args.guests > maxGuests && args.guests > booking.guests) {
         throw new ConvexError(
           booking.guests > maxGuests
@@ -385,7 +386,7 @@ export const updateBooking = mutation({
     // Keep the rate the guest booked at. A tour sold at one price per booking
     // (Cebu City Tour, private transport, combo package) keeps that one total,
     // while every other tour follows the new group size.
-    const total = hasFixedTotalPrice(booking.tourSlug)
+    const total = priceIsFlat
       ? booking.total
       : booking.guests > 0
         ? Math.round((booking.total / booking.guests) * args.guests)

@@ -104,6 +104,9 @@ export const create = mutation({
     }
     const priceIsFlat = hasFixedTotalPrice(tour.slug);
     const guests = args.guests;
+    if (!Number.isInteger(guests) || guests < 1) {
+      throw new ConvexError("Please enter at least one traveller.");
+    }
     // A flat price covers the group the tour's capacity is set to, so a guest
     // can never book more travellers than that for the one price.
     const maxGuests = flatPriceGuestLimit(tour);

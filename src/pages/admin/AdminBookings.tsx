@@ -188,7 +188,7 @@ function EditBookingForm({
   // stop at the same number guests can book at that one price.
   const priceIsFlat = hasFixedTotalPrice(booking.tourSlug);
   const tourInfo = useQuery(api.tours.get, { slug: booking.tourSlug });
-  const maxGuests = priceIsFlat ? flatPriceGuestLimit(tourInfo ?? {}) : 60;
+  const maxGuests = priceIsFlat ? flatPriceGuestLimit(tourInfo) : 60;
   // A booking can already be above the capacity (booked before the cap, or the
   // capacity was lowered). Its count stays editable so the rest of the details
   // can still be fixed, but it cannot grow any further.

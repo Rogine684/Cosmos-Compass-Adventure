@@ -637,8 +637,10 @@ export function setsGroupSizeToCapacity(slug: string): boolean {
 }
 
 /** The most travellers one flat price covers. */
-export function flatPriceGuestLimit(tour: { capacity?: number }): number {
-  return Math.max(1, Math.floor(tour.capacity ?? 12));
+export function flatPriceGuestLimit(
+  tour?: { capacity?: number } | null,
+): number {
+  return Math.max(1, Math.floor(tour?.capacity ?? 12));
 }
 
 /**
