@@ -4,7 +4,7 @@ import { ConvexError, v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { notifyGuest } from "./notify";
 import { getTour } from "./tours";
-import { flatPriceGuestLimit, isFlatPriceOffer } from "./tourCatalog";
+import { isFlatPriceOffer, travellerLimit } from "./tourCatalog";
 
 const ADMIN_EMAIL = "cosmoscompassadventure@gmail.com";
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -365,26 +365,24 @@ export const updateBooking = mutation({
       throw new ConvexError("Please enter at least one traveller.");
     }
 
-    // A flat-price offer covers the group its capacity allows. A booking may
-    // already sit above that capacity (it was booked before the rule, or the
-    // capacity was lowered later): staff must still be able to fix its details
-    // and bring the count down, they just can't grow it further.
+    // The operator sets each tour's capacity, and no booking may be raised past
+    // it. A booking may already sit above the capacity (it was made before the
+    // rule, or the capacity was lowered later): staff must still be able to fix
+    // its details and bring the count down, they just can't grow it further.
     const tour = await getTour(ctx, booking.tourSlug);
     const priceIsFlat = isFlatPriceOffer(tour ?? { slug: booking.tourSlug });
-    if (priceIsFlat) {
-      const maxGuests = flatPriceGuestLimit(tour);
-      if (args.guests > maxGuests && args.guests > booking.guests) {
-        throw new ConvexError(
-          booking.guests > maxGuests
-            ? `This booking already has ${booking.guests} travellers, above the ${maxGuests} that one price covers. You can lower it or keep it, but not raise it — arrange extra transport for the bigger group.`
-            : `${booking.tourName} is one price for up to ${maxGuests} travellers. For a bigger group, arrange extra transport rather than raising the count here.`,
-        );
-      }
+    const maxGuests = travellerLimit(tour);
+    if (args.guests > maxGuests && args.guests > booking.guests) {
+      throw new ConvexError(
+        booking.guests > maxGuests
+          ? `This booking already has ${booking.guests} travellers, above the tour's capacity of ${maxGuests}. You can lower it or keep it, but not raise it — arrange extra transport for the bigger group.`
+          : `${booking.tourName} takes up to ${maxGuests} travellers per booking. Raise the tour's capacity in Tour Management for a bigger group, or arrange extra transport.`,
+      );
     }
 
     // Keep the rate the guest booked at. A tour sold at one price per booking
-    // (Cebu City Tour, private transport, combo package) keeps that one total,
-    // while every other tour follows the new group size.
+    // (private transport and any Private Transportation offer) keeps that one
+    // total, while every per-traveller tour follows the new group size.
     const total = priceIsFlat
       ? booking.total
       : booking.guests > 0

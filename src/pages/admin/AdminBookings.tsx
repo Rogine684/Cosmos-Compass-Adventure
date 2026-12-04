@@ -15,8 +15,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  flatPriceGuestLimit,
   isFlatPriceOffer,
+  travellerLimit,
 } from "@/convex/tourCatalog";
 import { longDate, peso, slotLabel, todayIso } from "@/lib/format";
 import {
@@ -184,18 +184,18 @@ function EditBookingForm({
   onSaved: (row: Row) => void;
 }) {
   const updateBooking = useMutation(api.admin.updateBooking);
-  // A flat-price offer covers the group its capacity allows, so staff edits
-  // stop at the same number the operator set for that one price.
+  // The operator sets each tour's capacity, so staff edits stop at the same
+  // number the guest form and the backend use.
   const tourInfo = useQuery(api.tours.get, { slug: booking.tourSlug });
   const priceIsFlat = isFlatPriceOffer(
     tourInfo ?? { slug: booking.tourSlug },
   );
-  const maxGuests = priceIsFlat ? flatPriceGuestLimit(tourInfo) : 60;
+  const maxGuests = travellerLimit(tourInfo);
   // A booking can already be above the capacity (booked before the cap, or the
   // capacity was lowered). Its count stays editable so the rest of the details
   // can still be fixed, but it cannot grow any further.
-  const guestLimit = priceIsFlat ? Math.max(maxGuests, booking.guests) : 60;
-  const overCapacity = priceIsFlat && booking.guests > maxGuests;
+  const guestLimit = Math.max(maxGuests, booking.guests);
+  const overCapacity = booking.guests > maxGuests;
   const [open, setOpen] = useState(false);
   const [date, setDate] = useState(booking.date);
   const [slot, setSlot] = useState(booking.slot);
@@ -297,30 +297,28 @@ function EditBookingForm({
             value={guests}
             onChange={(event) =>
               setGuests(
-                priceIsFlat
-                  ? String(
-                      Math.min(
-                        Math.max(Number(event.target.value) || 1, 1),
-                        guestLimit,
-                      ),
-                    )
-                  : event.target.value,
+                String(
+                  Math.min(
+                    Math.max(Number(event.target.value) || 1, 1),
+                    guestLimit,
+                  ),
+                ),
               )
             }
             className="h-9"
           />
           {overCapacity ? (
             <p className="text-[10.5px] leading-4 text-amber-700">
-              This booking has {booking.guests} travellers — above the{" "}
-              {maxGuests} this one price covers. Lower it to {maxGuests}, or
-              keep it while you arrange extra transport.
+              This booking has {booking.guests} travellers — above the tour's
+              capacity of {maxGuests}. Lower it to {maxGuests}, or keep it while
+              you arrange extra transport.
             </p>
           ) : (
-            priceIsFlat && (
-              <p className="text-muted-foreground text-[10.5px] leading-4">
-                One price covers up to {maxGuests} travellers.
-              </p>
-            )
+            <p className="text-muted-foreground text-[10.5px] leading-4">
+              {priceIsFlat
+                ? `One price covers up to ${maxGuests} travellers.`
+                : `This tour takes up to ${maxGuests} travellers — the capacity the operator set.`}
+            </p>
           )}
         </div>
         <div className="space-y-1">

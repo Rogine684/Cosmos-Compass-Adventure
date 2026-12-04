@@ -609,22 +609,32 @@ export function isTourSlug(value: string): value is TourSlug {
 
 /**
  * Every tour sold at one flat price per booking, whatever the group size: the
- * Cebu City Tour and the private van rental. The one price covers up to the
- * tour's capacity — the same limit the booking form, the backend and the admin
- * dialog enforce. Offers an administrator adds to Private Transportation are
- * covered by their category (see `isFlatPriceOffer`), not by a slug here.
+ * private van rental. The one price covers up to the tour's capacity — the same
+ * limit the booking form, the backend and the admin dialog enforce. Offers an
+ * administrator adds to Private Transportation are covered by their category
+ * (see `isFlatPriceOffer`), not by a slug here. Every other tour, the Cebu City
+ * Tour included, is priced per traveller.
  */
-export const FIXED_PRICE_SLUGS = ["private-transport", "cebu-city"] as const;
+export const FIXED_PRICE_SLUGS = ["private-transport"] as const;
 
 export function hasFixedTotalPrice(slug: string): boolean {
   return (FIXED_PRICE_SLUGS as readonly string[]).includes(slug);
+}
+
+/**
+ * The most travellers one booking may hold: the capacity the operator set for
+ * the tour in the admin portal. The guest form and the backend stop at it, so
+ * only the operator decides how big a group can be.
+ */
+export function travellerLimit(tour?: { capacity?: number } | null): number {
+  return Math.max(1, Math.floor(tour?.capacity ?? 12));
 }
 
 /** The most travellers one flat price covers. */
 export function flatPriceGuestLimit(
   tour?: { capacity?: number } | null,
 ): number {
-  return Math.max(1, Math.floor(tour?.capacity ?? 12));
+  return travellerLimit(tour);
 }
 
 /**
@@ -647,11 +657,12 @@ export function isPrivateTransferTour(tour: {
 }
 
 /**
- * Offers sold as one price for the whole group: the Cebu City Tour and the van
- * rental, plus every Private Transportation offer, including ones an
- * administrator added — for those the category is what marks it, not the slug.
- * The price covers up to the tour's capacity and the operator sets the group
- * size, so guests never pick a traveller count.
+ * Offers sold as one price for the whole group: the van rental and every other
+ * Private Transportation offer, including ones an administrator added — for
+ * those the category is what marks it, not the slug. The price covers up to the
+ * tour's capacity and the operator sets the group size, so guests never pick a
+ * traveller count. Every other tour, the Cebu City Tour included, is priced per
+ * traveller.
  */
 export function isFlatPriceOffer(tour: {
   slug: string;

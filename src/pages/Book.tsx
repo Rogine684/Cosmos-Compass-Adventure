@@ -17,9 +17,9 @@ import type { Id } from "@/convex/_generated/dataModel";
 import {
   TOURS,
   TOUR_BY_SLUG,
-  flatPriceGuestLimit,
   isFlatPriceOffer,
   isPrivateTransferTour,
+  travellerLimit,
 } from "@/convex/tourCatalog";
 import { useAuth } from "@/hooks/use-auth";
 import { useSite } from "@/hooks/use-site";
@@ -184,10 +184,14 @@ export default function Book() {
   // count. The price covers up to that capacity, and the admin adjusts the
   // real count on the booking afterwards.
   const priceIsFlat = isFlatPriceOffer(tour);
-  const maxGuests = flatPriceGuestLimit(tour);
-  const clampGuests = (value: number) => Math.max(Math.round(value) || 1, 1);
-  // Every other tour is priced per traveller and accepts any group size; the
-  // operator confirms feasibility after the booking comes in.
+  // The operator sets each tour's capacity in the admin portal; one booking
+  // never goes past it.
+  const maxGuests = travellerLimit(tour);
+  const clampGuests = (value: number) =>
+    Math.min(Math.max(Math.round(value) || 1, 1), maxGuests);
+  // A flat-price offer is always booked for the whole group the one price
+  // covers. Every other tour, the Cebu City Tour included, is priced per
+  // traveller: the guest says how many they are, up to the capacity.
   const guests = priceIsFlat ? maxGuests : clampGuests(guestChoice);
   const unitPrice = unitPriceOf(tour);
   const total = priceIsFlat ? unitPrice : unitPrice * guests;
@@ -592,47 +596,57 @@ export default function Book() {
                     </span>
                   </div>
                 ) : (
-                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4">
-                    <div className="min-w-0">
-                      <p className="text-[13px] font-medium">Travellers</p>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <Input
-                        type="number"
-                        min={1}
-                        value={guests}
-                        onChange={(event) =>
-                          setGuests(clampGuests(Number(event.target.value) || 1))
-                        }
-                        className="h-9 w-20 rounded-full border text-center text-[15px] font-semibold tabular-nums"
-                        aria-label="Traveller count"
-                      />
-                      <div className="flex items-center gap-1">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="icon"
-                          className="size-8 rounded-full"
-                          onClick={() =>
-                            setGuests((value) => clampGuests(value - 1))
+                  <div className="mt-5 border-t border-border/70 pt-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-[13px] font-medium">Travellers</p>
+                        <p className="text-muted-foreground mt-0.5 text-[11px]">
+                          Up to {maxGuests} travellers — the tour capacity our
+                          team sets.
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <Input
+                          type="number"
+                          min={1}
+                          max={maxGuests}
+                          value={guests}
+                          onChange={(event) =>
+                            setGuests(
+                              clampGuests(Number(event.target.value) || 1),
+                            )
                           }
-                          disabled={guests <= 1}
-                          aria-label="Remove a traveller"
-                        >
-                          <Minus className="size-3.5" />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="icon"
-                          className="size-8 rounded-full"
-                          onClick={() =>
-                            setGuests((value) => clampGuests(value + 1))
-                          }
-                          aria-label="Add a traveller"
-                        >
-                          <Plus className="size-3.5" />
-                        </Button>
+                          className="h-9 w-20 rounded-full border text-center text-[15px] font-semibold tabular-nums"
+                          aria-label="Traveller count"
+                        />
+                        <div className="flex items-center gap-1">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            className="size-8 rounded-full"
+                            onClick={() =>
+                              setGuests((value) => clampGuests(value - 1))
+                            }
+                            disabled={guests <= 1}
+                            aria-label="Remove a traveller"
+                          >
+                            <Minus className="size-3.5" />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            className="size-8 rounded-full"
+                            onClick={() =>
+                              setGuests((value) => clampGuests(value + 1))
+                            }
+                            disabled={guests >= maxGuests}
+                            aria-label="Add a traveller"
+                          >
+                            <Plus className="size-3.5" />
+                          </Button>
+                        </div>
                       </div>
                     </div>
                   </div>

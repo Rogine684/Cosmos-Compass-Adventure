@@ -93,9 +93,9 @@ describe("admin booking edits", () => {
       phone: "09998887777",
       pickup: "Ayala Center Cebu",
       notes: "Picked up at the lobby",
-      // The Cebu City Tour is sold at one price per booking, so extra
-      // travellers never change what the guest pays.
-      total: 2 * 1850,
+      // The Cebu City Tour is priced per traveller, so four travellers pay
+      // four times the rate the guest booked at.
+      total: 4 * 1850,
     });
   });
 
@@ -174,14 +174,14 @@ describe("admin booking edits", () => {
       date: "2026-12-05",
       slot: "13:00",
       guests: 7,
-      total: 2 * 1850,
+      total: 7 * 1850,
     });
 
     const other = await t.run((ctx) => ctx.db.get(otherId));
     expect(other).toMatchObject({ guests: 6, total: 6 * 1850 });
   });
 
-  test("staff cannot raise a flat-price booking past its capacity", async () => {
+  test("staff cannot raise a booking past the tour's capacity", async () => {
     const { t, adminId, guestBookingId } = await setup();
 
     await expect(
@@ -259,7 +259,7 @@ describe("admin booking edits", () => {
         fullName: "Big Group",
         phone: "09998887777",
       }),
-    ).rejects.toThrow(/one price for up to 12 travellers/i);
+    ).rejects.toThrow(/takes up to 12 travellers/i);
   });
 
   test("an invalid date is rejected and the booking is untouched", async () => {
@@ -297,7 +297,7 @@ describe("guest booking rows", () => {
   });
 });
 
-describe("flat-price bookings", () => {
+describe("booking prices", () => {
   const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
   const draft = (tourSlug: string, guests: number, slot = "08:00") => ({
     tourSlug,
@@ -310,26 +310,37 @@ describe("flat-price bookings", () => {
     paymentChoice: "cash" as const,
   });
 
-  test("the operator's capacity decides the group size, not the guest", async () => {
-    const { t, guestId } = await setup();
-
-    // The guest asks for 30 on a 12-seat tour: the booking records the tour's
-    // capacity and the one flat price.
-    const created = await t
-      .withIdentity({ subject: guestId })
-      .mutation(api.bookings.create, draft("cebu-city", 30));
-
-    expect(created).toMatchObject({ guests: 12, total: 1850 });
-  });
-
   test("private transport is one price for the tour's capacity", async () => {
     const { t, guestId } = await setup();
 
+    // The guest asks for 4 travellers on a 12-seat van: the booking records the
+    // tour's capacity and the one flat price.
     const created = await t
       .withIdentity({ subject: guestId })
       .mutation(api.bookings.create, draft("private-transport", 4, "05:00"));
 
     expect(created).toMatchObject({ guests: 12, total: 4500 });
+  });
+
+  test("the Cebu City Tour charges every traveller the tour price", async () => {
+    const { t, guestId } = await setup();
+
+    const created = await t
+      .withIdentity({ subject: guestId })
+      .mutation(api.bookings.create, draft("cebu-city", 4));
+
+    // The catalog price for the Cebu City Tour is 1850 per traveller.
+    expect(created).toMatchObject({ guests: 4, total: 4 * 1850 });
+  });
+
+  test("a guest cannot book past the capacity the operator set", async () => {
+    const { guestId, t } = await setup();
+
+    await expect(
+      t
+        .withIdentity({ subject: guestId })
+        .mutation(api.bookings.create, draft("cebu-city", 30)),
+    ).rejects.toThrow(/up to 12 travellers/i);
   });
 
   test("a per-traveller tour keeps the guest's own count", async () => {
