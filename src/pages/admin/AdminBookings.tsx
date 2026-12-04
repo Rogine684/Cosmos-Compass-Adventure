@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import {
   flatPriceGuestLimit,
-  hasFixedTotalPrice,
+  isFlatPriceOffer,
 } from "@/convex/tourCatalog";
 import { longDate, peso, slotLabel, todayIso } from "@/lib/format";
 import {
@@ -185,9 +185,11 @@ function EditBookingForm({
 }) {
   const updateBooking = useMutation(api.admin.updateBooking);
   // A flat-price offer covers the group its capacity allows, so staff edits
-  // stop at the same number guests can book at that one price.
-  const priceIsFlat = hasFixedTotalPrice(booking.tourSlug);
+  // stop at the same number the operator set for that one price.
   const tourInfo = useQuery(api.tours.get, { slug: booking.tourSlug });
+  const priceIsFlat = isFlatPriceOffer(
+    tourInfo ?? { slug: booking.tourSlug },
+  );
   const maxGuests = priceIsFlat ? flatPriceGuestLimit(tourInfo) : 60;
   // A booking can already be above the capacity (booked before the cap, or the
   // capacity was lowered). Its count stays editable so the rest of the details

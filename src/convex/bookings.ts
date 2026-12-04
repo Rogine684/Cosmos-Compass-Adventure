@@ -2,7 +2,7 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { getTour } from "./tours";
-import { flatPriceGuestLimit, hasFixedTotalPrice } from "./tourCatalog";
+import { flatPriceGuestLimit, isFlatPriceOffer } from "./tourCatalog";
 import { ROLES } from "./schema";
 import { notifyAdminDesk, notifyGuest } from "./notify";
 
@@ -102,19 +102,15 @@ export const create = mutation({
     if (!TIME_PATTERN.test(args.slot)) {
       throw new ConvexError("Please choose a valid start time.");
     }
-    const priceIsFlat = hasFixedTotalPrice(tour.slug);
-    const guests = args.guests;
-    if (!Number.isInteger(guests) || guests < 1) {
+    const priceIsFlat = isFlatPriceOffer(tour);
+    // A flat-price offer is sold for the whole group the operator set, so the
+    // booking records the tour's capacity — never the guest's own count. Every
+    // other tour is priced per traveller and needs a valid count.
+    const maxGuests = flatPriceGuestLimit(tour);
+    if (!priceIsFlat && (!Number.isInteger(args.guests) || args.guests < 1)) {
       throw new ConvexError("Please enter at least one traveller.");
     }
-    // A flat price covers the group the tour's capacity is set to, so a guest
-    // can never book more travellers than that for the one price.
-    const maxGuests = flatPriceGuestLimit(tour);
-    if (priceIsFlat && guests > maxGuests) {
-      throw new ConvexError(
-        `${tour.name} is one price for up to ${maxGuests} travellers. Message us if your group is bigger and we will arrange it for you.`,
-      );
-    }
+    const guests = priceIsFlat ? maxGuests : args.guests;
     // A tour on promotion is booked at the promo price, so the discount the
     // guest saw on the card is what the booking, payments and admin panel show.
     const unitPrice =

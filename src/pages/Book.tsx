@@ -18,9 +18,8 @@ import {
   TOURS,
   TOUR_BY_SLUG,
   flatPriceGuestLimit,
-  hasFixedTotalPrice,
+  isFlatPriceOffer,
   isPrivateTransferTour,
-  setsGroupSizeToCapacity,
 } from "@/convex/tourCatalog";
 import { useAuth } from "@/hooks/use-auth";
 import { useSite } from "@/hooks/use-site";
@@ -180,21 +179,16 @@ export default function Book() {
   // Private vans and charters need both ends of the trip, so the pickup /
   // meet-up choice is replaced by a pickup and a drop-off field.
   const privateTransfer = isPrivateTransferTour(tour);
-  // Flat-priced offers are one price per booking, however many travellers.
-  // That price covers up to the tour's capacity, which is the same limit the
-  // backend and the admin dialog use.
-  const priceIsFlat = hasFixedTotalPrice(tour.slug);
-  // For the combo package and private transport the operator sets the group
-  // size, so the guest never sees a traveller count.
-  const operatorSetsGroupSize = setsGroupSizeToCapacity(tour.slug);
+  // Flat-price offers are one price per booking, so the operator sets the
+  // group size (the tour's capacity) and the guest never picks a traveller
+  // count. The price covers up to that capacity, and the admin adjusts the
+  // real count on the booking afterwards.
+  const priceIsFlat = isFlatPriceOffer(tour);
   const maxGuests = flatPriceGuestLimit(tour);
-  const clampGuests = (value: number) => {
-    const count = Math.max(Math.round(value) || 1, 1);
-    return priceIsFlat ? Math.min(count, maxGuests) : count;
-  };
-  // Every other tour accepts any group size; the operator confirms feasibility
-  // after the booking comes in.
-  const guests = operatorSetsGroupSize ? maxGuests : clampGuests(guestChoice);
+  const clampGuests = (value: number) => Math.max(Math.round(value) || 1, 1);
+  // Every other tour is priced per traveller and accepts any group size; the
+  // operator confirms feasibility after the booking comes in.
+  const guests = priceIsFlat ? maxGuests : clampGuests(guestChoice);
   const unitPrice = unitPriceOf(tour);
   const total = priceIsFlat ? unitPrice : unitPrice * guests;
   // The undiscounted price, so a promo booking can show the original total and
@@ -349,7 +343,10 @@ export default function Book() {
               <dl className="divide-border/70 border-border/70 mt-6 divide-y border-y text-[13px]">
                 {[
                   ["Lead traveller", confirmation.fullName],
-                  ["Travellers", `${confirmation.guests}`],
+                  [
+                    "Travellers",
+                    priceIsFlat ? `Up to ${maxGuests}` : `${confirmation.guests}`,
+                  ],
                   ["Phone", confirmation.phone],
                   [
                     "Pickup",
@@ -578,7 +575,7 @@ export default function Book() {
                   </p>
                 </div>
 
-                {operatorSetsGroupSize ? (
+                {priceIsFlat ? (
                   <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-100 bg-sky-50/60 px-3.5 py-3">
                     <div className="min-w-0">
                       <p className="text-[13px] font-medium">
@@ -598,18 +595,11 @@ export default function Book() {
                   <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4">
                     <div className="min-w-0">
                       <p className="text-[13px] font-medium">Travellers</p>
-                      {priceIsFlat && (
-                        <p className="text-muted-foreground mt-0.5 text-[11px] leading-5">
-                          One fixed price for up to {maxGuests} travellers — the
-                          total stays the same for the whole group.
-                        </p>
-                      )}
                     </div>
                     <div className="flex items-center gap-3">
                       <Input
                         type="number"
                         min={1}
-                        max={priceIsFlat ? maxGuests : undefined}
                         value={guests}
                         onChange={(event) =>
                           setGuests(clampGuests(Number(event.target.value) || 1))
@@ -639,7 +629,6 @@ export default function Book() {
                           onClick={() =>
                             setGuests((value) => clampGuests(value + 1))
                           }
-                          disabled={priceIsFlat && guests >= maxGuests}
                           aria-label="Add a traveller"
                         >
                           <Plus className="size-3.5" />
@@ -914,9 +903,7 @@ export default function Book() {
                 <div className="text-muted-foreground flex items-center justify-between text-[12.5px]">
                   <span>
                     {priceIsFlat
-                      ? operatorSetsGroupSize
-                        ? `Fixed price · up to ${maxGuests} travellers`
-                        : `Fixed price · ${guests} ${guests === 1 ? "traveller" : "travellers"}`
+                      ? `Fixed price · up to ${maxGuests} travellers`
                       : `${peso(unitPrice)} × ${guests}`}
                   </span>
                   <span className="tabular-nums">{peso(total)}</span>

@@ -622,20 +622,6 @@ export function hasFixedTotalPrice(slug: string): boolean {
   return (FIXED_PRICE_SLUGS as readonly string[]).includes(slug);
 }
 
-/**
- * Flat-price offers where the operator also sets the group size: the price is
- * for the whole van or package, so guests never pick a traveller count. The
- * Cebu City Tour is flat-priced too, but there the guest records the group.
- */
-const OPERATOR_GROUP_SIZE_SLUGS = [
-  "combo-package",
-  "private-transport",
-] as const;
-
-export function setsGroupSizeToCapacity(slug: string): boolean {
-  return (OPERATOR_GROUP_SIZE_SLUGS as readonly string[]).includes(slug);
-}
-
 /** The most travellers one flat price covers. */
 export function flatPriceGuestLimit(
   tour?: { capacity?: number } | null,
@@ -660,4 +646,18 @@ export function isPrivateTransferTour(tour: {
   return (
     isPrivateTransport(tour.category) || isPrivateTransport(tour.slug)
   );
+}
+
+/**
+ * Offers sold as one price for the whole group: the flat-price catalog tours
+ * (Cebu City, combo package, van rental) plus every Private Transportation
+ * offer, including ones an administrator added — for those the category is
+ * what marks it, not the slug. The price covers up to the tour's capacity and
+ * the operator sets the group size, so guests never pick a traveller count.
+ */
+export function isFlatPriceOffer(tour: {
+  slug: string;
+  category?: string;
+}): boolean {
+  return hasFixedTotalPrice(tour.slug) || isPrivateTransferTour(tour);
 }

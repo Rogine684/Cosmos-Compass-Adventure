@@ -297,59 +297,59 @@ describe("guest booking rows", () => {
   });
 });
 
-describe("fixed-price traveller cap", () => {
+describe("flat-price bookings", () => {
   const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
-
-  test("a flat-price tour rejects a group larger than its capacity", async () => {
-    const { t, guestId } = await setup();
-
-    await expect(
-      t.withIdentity({ subject: guestId }).mutation(api.bookings.create, {
-        tourSlug: "cebu-city",
-        date: tomorrow,
-        slot: "08:00",
-        guests: 30,
-        fullName: "Big Group",
-        email: "guest@example.com",
-        phone: "09171234567",
-        paymentChoice: "cash",
-      }),
-    ).rejects.toThrow(/up to 12 travellers/i);
+  const draft = (tourSlug: string, guests: number, slot = "08:00") => ({
+    tourSlug,
+    date: tomorrow,
+    slot,
+    guests,
+    fullName: "Test Guest",
+    email: "guest@example.com",
+    phone: "09171234567",
+    paymentChoice: "cash" as const,
   });
 
-  test("a booking must have at least one traveller", async () => {
+  test("the operator's capacity decides the group size, not the guest", async () => {
     const { t, guestId } = await setup();
 
-    await expect(
-      t.withIdentity({ subject: guestId }).mutation(api.bookings.create, {
-        tourSlug: "moalboal",
-        date: tomorrow,
-        slot: "06:00",
-        guests: 0,
-        fullName: "Test Guest",
-        email: "guest@example.com",
-        phone: "09171234567",
-        paymentChoice: "cash",
-      }),
-    ).rejects.toThrow(/at least one traveller/i);
-  });
-
-  test("a group inside the capacity is booked at the one flat price", async () => {
-    const { t, guestId } = await setup();
-
-    const booking = await t
+    // The guest asks for 30 on a 12-seat tour: the booking records the tour's
+    // capacity and the one flat price.
+    const created = await t
       .withIdentity({ subject: guestId })
-      .mutation(api.bookings.create, {
-        tourSlug: "cebu-city",
-        date: tomorrow,
-        slot: "08:00",
-        guests: 8,
-        fullName: "Group Of Eight",
-        email: "guest@example.com",
-        phone: "09171234567",
-        paymentChoice: "cash",
-      });
+      .mutation(api.bookings.create, draft("cebu-city", 30));
 
-    expect(booking).toMatchObject({ guests: 8, total: 1850 });
+    expect(created).toMatchObject({ guests: 12, total: 1850 });
+  });
+
+  test("private transport is one price for the tour's capacity", async () => {
+    const { t, guestId } = await setup();
+
+    const created = await t
+      .withIdentity({ subject: guestId })
+      .mutation(api.bookings.create, draft("private-transport", 4, "05:00"));
+
+    expect(created).toMatchObject({ guests: 12, total: 4500 });
+  });
+
+  test("a per-traveller tour keeps the guest's own count", async () => {
+    const { t, guestId } = await setup();
+
+    const created = await t
+      .withIdentity({ subject: guestId })
+      .mutation(api.bookings.create, draft("moalboal", 8, "06:00"));
+
+    // The catalog price for Moalboal is 2450 per traveller.
+    expect(created).toMatchObject({ guests: 8, total: 8 * 2450 });
+  });
+
+  test("a per-traveller booking needs at least one traveller", async () => {
+    const { t, guestId } = await setup();
+
+    await expect(
+      t
+        .withIdentity({ subject: guestId })
+        .mutation(api.bookings.create, draft("moalboal", 0, "06:00")),
+    ).rejects.toThrow(/at least one traveller/i);
   });
 });

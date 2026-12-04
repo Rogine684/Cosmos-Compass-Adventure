@@ -6,7 +6,7 @@ import { api } from "@/convex/_generated/api";
 import {
   TOURS,
   flatPriceGuestLimit,
-  hasFixedTotalPrice,
+  isFlatPriceOffer,
   isTourSlug,
 } from "@/convex/tourCatalog";
 import { longDate, peso, todayIso } from "@/lib/format";
@@ -429,9 +429,7 @@ export default function TourDetail() {
                     {peso(tour.discountPrice)}
                   </p>
                   <p className="text-[11px] text-muted-foreground">
-                    {hasFixedTotalPrice(tour.slug)
-                      ? "per booking"
-                      : "per guest"}
+                    {isFlatPriceOffer(tour) ? "per booking" : "per guest"}
                   </p>
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-red-600">
                     Limited-time promotional offer!
@@ -443,13 +441,11 @@ export default function TourDetail() {
                     {peso(tour.price)}
                   </p>
                   <p className="text-[11px] text-muted-foreground">
-                    {hasFixedTotalPrice(tour.slug)
-                      ? "per booking"
-                      : "per guest"}
+                    {isFlatPriceOffer(tour) ? "per booking" : "per guest"}
                   </p>
                 </div>
               )}
-              {hasFixedTotalPrice(tour.slug) && (
+              {isFlatPriceOffer(tour) && (
                 <p className="mt-1 text-[11.5px] text-muted-foreground">
                   for up to{" "}
                   {tour.capacityLabel?.trim() ||

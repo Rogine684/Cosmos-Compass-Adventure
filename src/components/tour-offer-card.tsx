@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import {
   flatPriceGuestLimit,
-  hasFixedTotalPrice,
+  isFlatPriceOffer,
   type Tour,
 } from "@/convex/tourCatalog";
 import { peso } from "@/lib/format";
@@ -20,7 +20,7 @@ import {
  * actions. It always sits directly underneath that tour's title panel.
  */
 export function TourOfferCard({ tour }: { tour: Tour }) {
-  const priceIsFlat = hasFixedTotalPrice(tour.slug);
+  const priceIsFlat = isFlatPriceOffer(tour);
   const unit = priceIsFlat ? "per booking" : "per guest";
 
   return (
