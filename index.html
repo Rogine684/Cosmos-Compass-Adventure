@@ -12,6 +12,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://images.unsplash.com" />
+  <!-- Launch screen styles, shared with src/components/launch-splash.tsx. -->
+  <link rel="stylesheet" href="/src/boot-splash.css" />
   <link
     href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:ital,wght@0,300..800;1,300..800&display=swap"
     rel="stylesheet"
@@ -55,7 +57,23 @@
 
 
 <body>
-  <div id="root"></div>
+  <div id="root">
+    <!-- The launch screen, on screen from the first paint. React replaces this
+         with an identical component once the app boots. -->
+    <div class="boot-splash" aria-hidden="true">
+      <img
+        src="/icons/icon-512.png"
+        alt=""
+        width="228"
+        height="228"
+        class="boot-splash__logo"
+      />
+      <p class="boot-splash__tagline">
+        Explore<span class="boot-splash__dot">·</span>Discover<span class="boot-splash__dot">·</span>Create Memories.
+      </p>
+      <span class="boot-splash__bar"></span>
+    </div>
+  </div>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 

@@ -4,6 +4,7 @@ import { RequireAuth } from "@/components/RequireAuth";
 import { SiteIcons } from "@/components/site-icons";
 import { AppBadgeSync } from "@/components/app-badge-sync";
 import { AdminSessionRedirect } from "@/components/admin-session-redirect";
+import { LaunchSplash } from "@/components/launch-splash";
 import { VlyToolbar } from "../vly-toolbar-readonly.tsx";
 import { ConvexAuthProvider } from "@convex-dev/auth/react";
 import { ConvexReactClient } from "convex/react";
@@ -262,6 +263,7 @@ createRoot(document.getElementById("root")!).render(
           <RouteSyncer />
           <AppBadgeSync />
           <AdminSessionRedirect />
+          <LaunchSplash />
           <Suspense fallback={<RouteLoading />}>
             <Routes>
               <Route path="/" element={<Landing />} />

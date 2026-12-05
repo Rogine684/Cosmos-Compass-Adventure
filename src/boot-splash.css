@@ -1,0 +1,97 @@
+/* Launch screen — shown while the app boots.
+   The same markup lives in index.html (so it paints before any JavaScript
+   loads) and in src/components/launch-splash.tsx (so React can fade it out
+   once the app is ready). Both use these class names, so the handover from
+   one to the other is invisible. */
+
+.boot-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(14px, 3.6vw, 22px);
+  padding: 24px;
+  background: #ffffff;
+  text-align: center;
+}
+
+.boot-splash__logo {
+  display: block;
+  width: min(58vw, 228px);
+  height: auto;
+  animation: boot-splash-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.boot-splash__tagline {
+  margin: 0;
+  padding-left: 0.2em;
+  font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  font-size: clamp(10.5px, 3vw, 13px);
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #1a3c96;
+  animation: boot-splash-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+}
+
+.boot-splash__dot {
+  padding: 0 0.4em;
+  color: #f7941d;
+}
+
+.boot-splash__bar {
+  position: relative;
+  overflow: hidden;
+  width: clamp(96px, 28vw, 132px);
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(26, 60, 150, 0.12);
+}
+
+.boot-splash__bar::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 45%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #1a3c96, #29b4c2, #f7941d);
+  animation: boot-splash-sweep 1.2s ease-in-out infinite;
+}
+
+.boot-splash--leaving {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+
+@keyframes boot-splash-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes boot-splash-sweep {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(240%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boot-splash__logo,
+  .boot-splash__tagline,
+  .boot-splash__bar::after {
+    animation: none;
+  }
+}
