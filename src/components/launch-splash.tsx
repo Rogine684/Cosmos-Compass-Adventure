@@ -14,8 +14,8 @@ export function LaunchSplash() {
   const [done, setDone] = useState(false);
 
   useEffect(() => {
-    const hold = window.setTimeout(() => setLeaving(true), 800);
-    const remove = window.setTimeout(() => setDone(true), 1150);
+    const hold = window.setTimeout(() => setLeaving(true), 2200);
+    const remove = window.setTimeout(() => setDone(true), 2700);
     return () => {
       window.clearTimeout(hold);
       window.clearTimeout(remove);
