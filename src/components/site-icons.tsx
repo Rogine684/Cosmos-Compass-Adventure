@@ -52,8 +52,10 @@ export function SiteIcons() {
     upsertLink("apple-touch-icon", href, type);
     upsertLink("shortcut icon", href, type);
 
-    upsertMeta("og:image", href);
-    upsertMeta("twitter:image", href);
+    // Link previews use the branded 1200×630 card, not the square icon.
+    const shareImage = new URL("/share/cosmos-compass-share.png", window.location.origin).href;
+    upsertMeta("og:image", shareImage);
+    upsertMeta("twitter:image", shareImage);
   }, [logo]);
 
   return null;
