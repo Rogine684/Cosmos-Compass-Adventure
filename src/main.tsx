@@ -312,17 +312,11 @@ createRoot(document.getElementById("root")!).render(
                   </RequireAuth>
                 }
               />
-              <Route
-                path="/admin"
-                element={
-                  <RequireAuth
-                    title="Sign in to open the admin portal"
-                    description="The operations console is reserved for the account administrator."
-                  >
-                    <Admin />
-                  </RequireAuth>
-                }
-              >
+              {/* The portal guards itself: the owner sees the console, a
+                  signed-out visitor is sent to /admin/login, and a guest is
+                  quietly returned to their profile. No admin wording is ever
+                  shown to a guest. */}
+              <Route path="/admin" element={<Admin />}>
                 <Route index element={<AdminDashboard />} />
                 <Route path="bookings" element={<AdminBookings />} />
                 <Route path="upcoming-trips" element={<AdminUpcomingTrips />} />

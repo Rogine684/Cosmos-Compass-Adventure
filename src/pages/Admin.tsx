@@ -1,5 +1,11 @@
 import { useMemo, useState } from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
+import {
+  Navigate,
+  NavLink,
+  Outlet,
+  useLocation,
+  useNavigate,
+} from "react-router";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { tourAreaSlug } from "@/convex/tourCatalog";
@@ -35,6 +41,7 @@ import {
   Images,
   LayoutDashboard,
   ListChecks,
+  Loader2,
   LogOut,
   MapPin,
   Menu,
@@ -46,7 +53,6 @@ import {
   Route,
   Star,
   Settings,
-  ShieldCheck,
   Type,
   Waves,
 } from "lucide-react";
@@ -309,36 +315,21 @@ function AdminLogOut({
   );
 }
 
-function AccessDenied() {
-  return (
-    <main className="flex min-h-screen items-center justify-center bg-sky-50/60 p-6">
-      <div className="w-full max-w-md rounded-2xl border border-border/70 bg-white p-8 text-center shadow-sm">
-        <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-red-50 text-red-600">
-          <ShieldCheck className="size-5" />
-        </div>
-        <h1 className="mt-4 text-xl font-semibold tracking-tight text-slate-900">
-          Administrator access only
-        </h1>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          The account you are signed in with does not have access to the
-          operations console. Admin data is also blocked on the server, so
-          opening this URL directly will not expose guest or booking records.
-        </p>
-        <div className="mt-5 flex flex-col gap-2">
-          <Button asChild className="h-10 rounded-full">
-            <NavLink to="/profile">Back to my profile</NavLink>
-          </Button>
-          <Button asChild variant="ghost" className="h-10 rounded-full">
-            <NavLink to="/">Back to the website</NavLink>
-          </Button>
-        </div>
-      </div>
-    </main>
-  );
+/**
+ * A guest should never land in the operations console, so an admin URL opened
+ * on a guest account is redirected instead of answered: a desk alert that
+ * reached their phone, an old bookmark, or a link shared by hand all end up
+ * here. The console used to draw an "Administrator access only" card for them,
+ * which told guests the admin area existed and left them sitting on it.
+ * Signed-in guests go to their own profile; a signed-out visitor gets the
+ * admin sign-in page so the owner can still reach the portal.
+ */
+function GuestRedirect({ signedIn }: { signedIn: boolean }) {
+  return <Navigate to={signedIn ? "/profile" : "/admin/login"} replace />;
 }
 
 export function AdminPage() {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, isAuthenticated } = useAuth();
   const location = useLocation();
   const tours = useQuery(api.tours.list);
   const [collapsed, setCollapsed] = useState(false);
@@ -346,16 +337,18 @@ export function AdminPage() {
 
   const isAdmin = user?.email?.toLowerCase() === ADMIN_EMAIL;
 
+  // A neutral loader keeps the portal name off screen while the session is
+  // still resolving, so a guest never catches a glimpse of it either.
   if (isLoading) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-sky-50/60">
-        <p className="text-sm text-muted-foreground">Loading admin portal…</p>
+      <main className="flex min-h-screen items-center justify-center bg-background">
+        <Loader2 className="size-6 animate-spin text-muted-foreground" />
       </main>
     );
   }
 
   if (!isAdmin) {
-    return <AccessDenied />;
+    return <GuestRedirect signedIn={isAuthenticated} />;
   }
 
   // "/admin/tours/moalboal/manage" -> "moalboal"
