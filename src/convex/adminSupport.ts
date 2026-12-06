@@ -131,7 +131,7 @@ export const reply = mutation({
     await notifyGuest(ctx, {
       userId,
       type: "message",
-      title: "Customer Service replied",
+      title: "New message from Cosmos Compass 💬",
       body: trimmed
         ? trimmed.slice(0, 140)
         : imageUrls.length > 1

@@ -3,6 +3,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { RequireAuth } from "@/components/RequireAuth";
 import { SiteIcons } from "@/components/site-icons";
 import { AppBadgeSync } from "@/components/app-badge-sync";
+import { NotificationPrompt } from "@/components/notification-prompt";
 import { AdminSessionRedirect } from "@/components/admin-session-redirect";
 import { LaunchSplash } from "@/components/launch-splash";
 import { VlyToolbar } from "../vly-toolbar-readonly.tsx";
@@ -262,6 +263,7 @@ createRoot(document.getElementById("root")!).render(
           <ScrollToTop />
           <RouteSyncer />
           <AppBadgeSync />
+          <NotificationPrompt />
           <AdminSessionRedirect />
           <LaunchSplash />
           <Suspense fallback={<RouteLoading />}>

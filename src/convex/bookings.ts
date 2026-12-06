@@ -168,8 +168,8 @@ export const create = mutation({
     await notifyGuest(ctx, {
       userId,
       type: "booking",
-      title: `Booking ${booking!.reference} received`,
-      body: `${tour.name} on ${args.date} at ${args.slot}. ${guests} guest${guests === 1 ? "" : "s"}. Total ${total} PHP.`,
+      title: `We received your ${tour.name} booking ✨`,
+      body: `${args.date} at ${args.slot} · ${guests} guest${guests === 1 ? "" : "s"} · ${total} PHP. Our team is reviewing it now and will confirm shortly. Keep reference ${booking!.reference} handy.`,
       link: "/profile/bookings",
       tag: `booking-${bookingId}`,
     });

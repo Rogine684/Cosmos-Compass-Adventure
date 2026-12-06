@@ -21,11 +21,22 @@ function urlBase64ToUint8Array(base64String: string) {
   return output;
 }
 
+/** The browser can only receive alerts when all three pieces are available. */
+function pushSupported() {
+  return (
+    typeof window !== "undefined" &&
+    "serviceWorker" in navigator &&
+    "PushManager" in window &&
+    "Notification" in window
+  );
+}
+
 /**
  * Registers the notification service worker and keeps this device subscribed to
  * web push, so alerts arrive in the phone's notification bar even when the app
  * is closed. Browsers only allow the permission prompt from a user gesture, so
- * `enable()` must be called from a click.
+ * `enable()` must be called from a click; `sync()` re-attaches a device that
+ * already allowed notifications without asking again.
  */
 export function usePushAlerts(active: boolean) {
   const publicKey = useQuery(api.pushSubscriptions.publicKey);
@@ -37,12 +48,7 @@ export function usePushAlerts(active: boolean) {
 
   useEffect(() => {
     if (!active) return;
-    if (
-      typeof window === "undefined" ||
-      !("serviceWorker" in navigator) ||
-      !("PushManager" in window) ||
-      !("Notification" in window)
-    ) {
+    if (!pushSupported()) {
       setStatus("unsupported");
       return;
     }
@@ -79,22 +85,17 @@ export function usePushAlerts(active: boolean) {
     };
   }, [active]);
 
-  const enable = useCallback(async () => {
-    if (busy) return status;
-    setBusy(true);
+  /**
+   * Store this device's push subscription with the deployment. Never asks for
+   * permission — the caller decides whether the browser prompt is allowed.
+   */
+  const subscribe = useCallback(async (): Promise<PushStatus> => {
+    if (!pushSupported()) {
+      setStatus("unsupported");
+      return "unsupported";
+    }
 
     try {
-      if (!("Notification" in window)) {
-        setStatus("unsupported");
-        return "unsupported" as const;
-      }
-
-      const permission = await Notification.requestPermission();
-      if (permission !== "granted") {
-        setStatus(permission === "denied" ? "denied" : "default");
-        return status;
-      }
-
       let registration = registrationRef.current;
       if (!registration) {
         registration = await navigator.serviceWorker.register("/sw.js");
@@ -104,7 +105,7 @@ export function usePushAlerts(active: boolean) {
 
       if (!publicKey) {
         setStatus("error");
-        return "error" as const;
+        return "error";
       }
 
       const subscription =
@@ -119,7 +120,7 @@ export function usePushAlerts(active: boolean) {
       const keys = json.keys ?? {};
       if (!endpoint || !keys.p256dh || !keys.auth) {
         setStatus("error");
-        return "error" as const;
+        return "error";
       }
 
       await saveSubscription({
@@ -129,14 +130,45 @@ export function usePushAlerts(active: boolean) {
       });
 
       setStatus("subscribed");
-      return "subscribed" as const;
+      return "subscribed";
     } catch {
       setStatus("error");
-      return "error" as const;
+      return "error";
+    }
+  }, [publicKey, saveSubscription]);
+
+  const enable = useCallback(async () => {
+    if (busy) return status;
+    setBusy(true);
+
+    try {
+      if (!pushSupported()) {
+        setStatus("unsupported");
+        return "unsupported" as const;
+      }
+
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") {
+        const next = permission === "denied" ? "denied" : "default";
+        setStatus(next);
+        return next;
+      }
+
+      return await subscribe();
     } finally {
       setBusy(false);
     }
-  }, [busy, publicKey, saveSubscription, status]);
+  }, [busy, status, subscribe]);
 
-  return { status, busy, enable };
+  /**
+   * Re-attach a device whose browser permission is already granted — the
+   * returning guest case, where nothing needs to be asked again.
+   */
+  const sync = useCallback(async () => {
+    if (!pushSupported()) return;
+    if (Notification.permission !== "granted") return;
+    await subscribe();
+  }, [subscribe]);
+
+  return { status, busy, enable, sync };
 }

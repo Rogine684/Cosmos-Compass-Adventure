@@ -238,20 +238,20 @@ export const setBookingStatus = mutation({
     if (previousStatus !== status) {
       const copy = {
         pending: {
-          title: `Booking ${booking.reference} is pending review`,
-          body: `We are reviewing your ${booking.tourName} booking for ${booking.date} at ${booking.slot}. We will confirm it shortly.`,
+          title: `We are reviewing booking ${booking.reference}`,
+          body: `Thank you for choosing Cosmos Compass. Your ${booking.tourName} trip on ${booking.date} at ${booking.slot} is with our team now, and we will confirm it shortly.`,
         },
         confirmed: {
-          title: `Booking ${booking.reference} confirmed`,
-          body: `${booking.tourName} is confirmed for ${booking.date} at ${booking.slot}. Keep reference ${booking.reference} handy — see you soon!`,
+          title: `Your ${booking.tourName} adventure is confirmed ✅`,
+          body: `Great news — you are all set for ${booking.date} at ${booking.slot}. Keep reference ${booking.reference} handy; we will send a reminder the afternoon before. We cannot wait to explore with you!`,
         },
         complete: {
-          title: `Booking ${booking.reference} completed`,
-          body: `Thank you for joining ${booking.tourName} on ${booking.date}. We would love to hear how it went — leave a review in My Bookings.`,
+          title: `Thank you for exploring ${booking.tourName} with us 🌴`,
+          body: `We hope ${booking.date} was everything you hoped for. Leave a review in My Bookings and help the next traveller find their adventure — it means a lot to our team.`,
         },
         cancelled: {
           title: `Booking ${booking.reference} cancelled`,
-          body: `Your ${booking.tourName} booking for ${booking.date} at ${booking.slot} was cancelled. Message us in Customer Support if you would like to rebook.`,
+          body: `We are sorry to let you know your ${booking.tourName} trip on ${booking.date} at ${booking.slot} has been cancelled. Message us in Customer Support and we will happily help you find another date.`,
         },
       }[status];
 

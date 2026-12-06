@@ -11,4 +11,12 @@ crons.daily(
   internal.pushDigest.dailyTourDigest,
 );
 
+// 06:00 UTC is 14:00 in the Philippines — early afternoon the day before, so
+// guests can prepare while there is still daylight.
+crons.daily(
+  "tomorrow tour reminders",
+  { hourUTC: 6, minuteUTC: 0 },
+  internal.pushDigest.tomorrowTourDigest,
+);
+
 export default crons;
