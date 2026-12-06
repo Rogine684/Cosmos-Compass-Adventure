@@ -68,6 +68,8 @@ const AdminContent = lazy(() => import("./pages/admin/AdminContent"));
 const LegalTerms = lazy(() => import("./pages/LegalTerms"));
 const LegalPrivacy = lazy(() => import("./pages/LegalPrivacy"));
 const LegalRefund = lazy(() => import("./pages/LegalRefund"));
+const LegalGuestPolicy = lazy(() => import("./pages/LegalGuestPolicy"));
+const LegalIncident = lazy(() => import("./pages/LegalIncident"));
 const AdminLogo = lazy(() => import("./pages/admin/AdminLogo"));
 const AdminSlideshow = lazy(() => import("./pages/admin/AdminSlideshow"));
 const AdminSettings = lazy(() => import("./pages/admin/AdminSettings"));
@@ -350,6 +352,14 @@ createRoot(document.getElementById("root")!).render(
               <Route
                 path="/legal/refund"
                 element={<LegalRefund />}
+              />
+              <Route
+                path="/legal/guest"
+                element={<LegalGuestPolicy />}
+              />
+              <Route
+                path="/legal/incident"
+                element={<LegalIncident />}
               />
               {/* Unknown paths go straight to the homepage instead of a
                   separate welcome/not-found screen. */}

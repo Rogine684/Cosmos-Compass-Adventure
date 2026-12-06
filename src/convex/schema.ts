@@ -304,6 +304,10 @@ const schema = defineSchema(
       legalPrivacyBody: v.optional(v.string()),
       legalRefundTitle: v.optional(v.string()),
       legalRefundBody: v.optional(v.string()),
+      legalGuestTitle: v.optional(v.string()),
+      legalGuestBody: v.optional(v.string()),
+      legalIncidentTitle: v.optional(v.string()),
+      legalIncidentBody: v.optional(v.string()),
       legalEffectiveDate: v.optional(v.string()),
       // Homepage "Why travellers pick us" and "Good to know" blocks.
       whyEyebrow: v.optional(v.string()),

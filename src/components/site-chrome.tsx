@@ -380,6 +380,18 @@ export function SidebarMenu() {
               href="/legal/refund"
               onNavigate={closeMenu}
             />
+            <NavLinkChip
+              icon={Shield}
+              label="Guest Policy"
+              href="/legal/guest"
+              onNavigate={closeMenu}
+            />
+            <NavLinkChip
+              icon={AlertTriangle}
+              label="Incident Policy"
+              href="/legal/incident"
+              onNavigate={closeMenu}
+            />
 
             <p className="mt-4 mb-1 px-3 text-[10px] font-semibold tracking-[0.18em] text-amber-200/90 uppercase">
               Explore
@@ -511,6 +523,8 @@ export function SiteFooter() {
                     { label: site.legalTermsTitle, href: "/legal/terms" },
                     { label: site.legalPrivacyTitle, href: "/legal/privacy" },
                     { label: site.legalRefundTitle, href: "/legal/refund" },
+                    { label: site.legalGuestTitle, href: "/legal/guest" },
+                    { label: site.legalIncidentTitle, href: "/legal/incident" },
                   ].map((item) => (
                     <li key={item.href}>
                       <Link

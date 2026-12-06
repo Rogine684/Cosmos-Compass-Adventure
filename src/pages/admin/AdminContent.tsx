@@ -85,6 +85,10 @@ export default function AdminContent() {
         legalPrivacyBody: field("legalPrivacyBody") || undefined,
         legalRefundTitle: field("legalRefundTitle") || undefined,
         legalRefundBody: field("legalRefundBody") || undefined,
+        legalGuestTitle: field("legalGuestTitle") || undefined,
+        legalGuestBody: field("legalGuestBody") || undefined,
+        legalIncidentTitle: field("legalIncidentTitle") || undefined,
+        legalIncidentBody: field("legalIncidentBody") || undefined,
         legalEffectiveDate: field("legalEffectiveDate") || undefined,
       });
     } catch (error) {
@@ -404,9 +408,10 @@ export default function AdminContent() {
             Legal pages
           </h3>
           <p className="mt-1 text-[12.5px] text-muted-foreground">
-            These pages appear in the footer, the account menu and a Guest
-            Profile tab. Edit the wording here. The no-refund policy is
-            highlighted on every page.
+            These five pages appear in the footer and the account menu. In a
+            policy body, start a line with two hashes for a section heading and
+            with a dash for a bullet. The no-refund policy is highlighted on
+            every page.
           </p>
           <div className="mt-4 space-y-4">
             <div className="space-y-1.5">
@@ -503,6 +508,56 @@ export default function AdminContent() {
                   value={field("legalRefundBody")}
                   onChange={(event) =>
                     set("legalRefundBody", event.target.value)
+                  }
+                />
+              </div>
+            </div>
+
+            <div className="mt-4 space-y-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="legalGuestTitle">Guest Policy page title</Label>
+                <Input
+                  id="legalGuestTitle"
+                  value={field("legalGuestTitle")}
+                  onChange={(event) =>
+                    set("legalGuestTitle", event.target.value)
+                  }
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="legalGuestBody">Guest Policy body</Label>
+                <Textarea
+                  id="legalGuestBody"
+                  rows={16}
+                  value={field("legalGuestBody")}
+                  onChange={(event) =>
+                    set("legalGuestBody", event.target.value)
+                  }
+                />
+              </div>
+            </div>
+
+            <div className="mt-4 space-y-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="legalIncidentTitle">
+                  Incident Policy page title
+                </Label>
+                <Input
+                  id="legalIncidentTitle"
+                  value={field("legalIncidentTitle")}
+                  onChange={(event) =>
+                    set("legalIncidentTitle", event.target.value)
+                  }
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="legalIncidentBody">Incident Policy body</Label>
+                <Textarea
+                  id="legalIncidentBody"
+                  rows={18}
+                  value={field("legalIncidentBody")}
+                  onChange={(event) =>
+                    set("legalIncidentBody", event.target.value)
                   }
                 />
               </div>
