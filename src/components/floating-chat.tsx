@@ -336,7 +336,7 @@ export default function FloatingCustomerChat() {
                       >
                         {!isGuest && (
                           <p className="text-[9.5px] font-semibold tracking-[0.1em] text-primary uppercase">
-                            Cosmos Compass Adventure
+                            Cosmos Compass Adventure Philippines
                           </p>
                         )}
                         {row.text && (

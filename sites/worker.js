@@ -1,4 +1,4 @@
-// Cloudflare Workers entry for Cosmos Compass Adventures.
+// Cloudflare Workers entry for Cosmos Compass Adventure Philippines.
 // The app is a client-rendered Vite SPA, so the Worker serves the prebuilt
 // static assets (env.ASSETS) and keeps two deploy details under control:
 //

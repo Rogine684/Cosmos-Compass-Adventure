@@ -144,8 +144,8 @@ export function NotificationPrompt() {
               Never miss a moment ✨
             </DialogTitle>
             <DialogDescription className="text-[13px] leading-5 text-white/85">
-              Turn on alerts and Cosmos Compass can reach you on this device —
-              even when the app is closed.
+              Turn on alerts and Cosmos Compass Adventure Philippines can reach
+              you on this device — even when the app is closed.
             </DialogDescription>
           </DialogHeader>
         </div>

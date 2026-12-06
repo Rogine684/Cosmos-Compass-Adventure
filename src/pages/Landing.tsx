@@ -383,7 +383,9 @@ export default function Landing() {
           <Sparkles count={14} />
           <Snowfall contained count={18} />
           <div className="relative mx-auto flex w-full max-w-7xl flex-col items-center gap-4 px-5 py-10 text-center sm:px-8 sm:py-12">
-            <FestivePill>Merry Christmas from Cosmos Compass</FestivePill>
+            <FestivePill>
+              Merry Christmas from Cosmos Compass Adventure Philippines
+            </FestivePill>
             <p className="max-w-2xl text-balance text-[14px] leading-7 text-rose-100/90">
               Give the gift of an island day. Every tour below can be booked as
               a holiday surprise for someone you love — pickup, guide and lunch

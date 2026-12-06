@@ -198,7 +198,7 @@ export default function Notifications() {
               Notifications
             </h1>
             <p className="mt-1 text-sm text-rose-100/85">
-              Messages from the Cosmos Compass team.
+              Messages from the Cosmos Compass Adventure Philippines team.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">

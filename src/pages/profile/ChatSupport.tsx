@@ -197,8 +197,8 @@ export default function ChatSupport() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">CCA Chat Support</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Message the Cosmos Compass team about bookings, payments, or anything
-          else. Every reply lands in this same thread.
+          Message the Cosmos Compass Adventure Philippines team about bookings,
+          payments, or anything else. Every reply lands in this same thread.
         </p>
       </div>
 
@@ -316,7 +316,7 @@ export default function ChatSupport() {
                         >
                           {!isGuest && (
                             <p className="text-[10px] font-semibold tracking-[0.1em] text-primary uppercase">
-                              Cosmos Compass Adventure
+                              Cosmos Compass Adventure Philippines
                             </p>
                           )}
                           {row.text && (
@@ -508,7 +508,8 @@ export default function ChatSupport() {
       </Card>
 
       <p className="text-center text-[11.5px] leading-6 text-muted-foreground">
-        This thread is private between you and the Cosmos Compass team. Replies
+        This thread is private between you and the Cosmos Compass Adventure
+        Philippines team. Replies
         are stored in your guest profile, so you can pick up the conversation any
         time.
       </p>

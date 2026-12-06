@@ -88,7 +88,7 @@ export const SITE_DEFAULTS = {
   legalTermsTitle: "Terms and Conditions",
   legalTermsBody: `## 1. Who we are and what these Terms cover
 
-Cosmos Compass Adventure Philippines ("Cosmos Compass", "the Company", "we", "us" or "our") is a tour booking and coordination business based in Cebu, Philippines. We advertise and sell day tours, island packages and private transport services, and we coordinate those services with accredited tour operators.
+Cosmos Compass Adventure Philippines ("the Company", "we", "us" or "our") is a tour booking and coordination business based in Cebu, Philippines. We advertise and sell day tours, island packages and private transport services, and we coordinate those services with accredited tour operators.
 
 These Terms and Conditions ("Terms") apply to your use of this website and to every booking, package, add-on and private transport arrangement you make with us. By creating an account, sending a booking request, paying any amount or joining a tour, you confirm that you have read and accepted these Terms together with our Refund Policy, Privacy Policy, Guest Policy and Incident Policy. If you do not agree with them, please do not book.
 
@@ -587,7 +587,7 @@ This Incident Policy explains what happens if a guest is injured, becomes ill, i
 
 ## 3. Our role: booking and coordination only
 
-3.1. Cosmos Compass is a booking agent and trip coordinator. We advertise tours, take reservations, verify payments, confirm pickup arrangements and coordinate between guests and Tour Operators.
+3.1. Cosmos Compass Adventure Philippines is a booking agent and trip coordinator. We advertise tours, take reservations, verify payments, confirm pickup arrangements and coordinate between guests and Tour Operators.
 
 3.2. We are not the carrier, boat operator, driver, dive master, guide, resort, restaurant or landowner of the sites visited. We do not own or operate the vehicles and vessels used on tour, and we do not employ or direct the crew, drivers and guides assigned to your departure.
 

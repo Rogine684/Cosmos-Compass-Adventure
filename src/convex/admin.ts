@@ -239,7 +239,7 @@ export const setBookingStatus = mutation({
       const copy = {
         pending: {
           title: `Booking ${booking.reference} is with our team`,
-          body: `We have your ${booking.tourName} reservation for ${booking.date} at ${booking.slot}. Our team will confirm it shortly — thank you for choosing Cosmos Compass.`,
+          body: `We have your ${booking.tourName} reservation for ${booking.date} at ${booking.slot}. Our team will confirm it shortly — thank you for choosing Cosmos Compass Adventure Philippines.`,
         },
         confirmed: {
           title: `Booking confirmed ✅ ${booking.tourName}`,
