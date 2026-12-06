@@ -168,17 +168,17 @@ export const create = mutation({
     await notifyGuest(ctx, {
       userId,
       type: "booking",
-      title: `We received your ${tour.name} booking ✨`,
-      body: `${args.date} at ${args.slot} · ${guests} guest${guests === 1 ? "" : "s"} · ${total} PHP. Our team is reviewing it now and will confirm shortly. Keep reference ${booking!.reference} handy.`,
+      title: `Booking received ✨ ${tour.name}`,
+      body: `${guests} guest${guests === 1 ? "" : "s"} on ${args.date} at ${args.slot} · ₱${total.toLocaleString("en-PH")} · Reference ${booking!.reference}. Our team is reviewing your reservation and will confirm it shortly.`,
       link: "/profile/bookings",
-      tag: `booking-${bookingId}`,
+      tag: `guest-booking-received-${bookingId}`,
     });
 
-    // The operations desk has to confirm every reservation, so it gets its own
-    // alert for each new booking.
+    // The operations desk gets its own alert with the details staff need to
+    // confirm the reservation — the guest's copy above is never sent to it.
     await notifyAdminDesk(ctx, {
-      title: `New booking ${booking!.reference} needs confirmation`,
-      body: `${fullName} booked ${tour.name} on ${args.date} at ${args.slot} for ${guests} guest${guests === 1 ? "" : "s"} (${total} PHP).${pickup ? ` Pickup: ${pickup}.` : ""}${dropoff ? ` Drop-off: ${dropoff}.` : ""}`,
+      title: `Admin · Confirm ${booking!.reference}`,
+      body: `${fullName} booked ${tour.name} on ${args.date} at ${args.slot} for ${guests} guest${guests === 1 ? "" : "s"} — ₱${total.toLocaleString("en-PH")}.${pickup ? ` Pickup: ${pickup}.` : ""}${dropoff ? ` Drop-off: ${dropoff}.` : ""} Open Bookings to confirm or reschedule.`,
       link: "/admin/bookings",
       tag: `admin-booking-${bookingId}`,
     });

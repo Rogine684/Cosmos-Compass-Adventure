@@ -238,20 +238,20 @@ export const setBookingStatus = mutation({
     if (previousStatus !== status) {
       const copy = {
         pending: {
-          title: `We are reviewing booking ${booking.reference}`,
-          body: `Thank you for choosing Cosmos Compass. Your ${booking.tourName} trip on ${booking.date} at ${booking.slot} is with our team now, and we will confirm it shortly.`,
+          title: `Booking ${booking.reference} is with our team`,
+          body: `We have your ${booking.tourName} reservation for ${booking.date} at ${booking.slot}. Our team will confirm it shortly — thank you for choosing Cosmos Compass.`,
         },
         confirmed: {
-          title: `Your ${booking.tourName} adventure is confirmed ✅`,
-          body: `Great news — you are all set for ${booking.date} at ${booking.slot}. Keep reference ${booking.reference} handy; we will send a reminder the afternoon before. We cannot wait to explore with you!`,
+          title: `Booking confirmed ✅ ${booking.tourName}`,
+          body: `Wonderful news — your ${booking.tourName} on ${booking.date} at ${booking.slot} is confirmed. Reference ${booking.reference}. We will send a reminder the afternoon before your trip. We cannot wait to explore with you!`,
         },
         complete: {
           title: `Thank you for exploring ${booking.tourName} with us 🌴`,
           body: `We hope ${booking.date} was everything you hoped for. Leave a review in My Bookings and help the next traveller find their adventure — it means a lot to our team.`,
         },
         cancelled: {
-          title: `Booking ${booking.reference} cancelled`,
-          body: `We are sorry to let you know your ${booking.tourName} trip on ${booking.date} at ${booking.slot} has been cancelled. Message us in Customer Support and we will happily help you find another date.`,
+          title: `Booking cancelled · ${booking.tourName}`,
+          body: `We are sorry to let you know your ${booking.date} trip at ${booking.slot} (${booking.reference}) has been cancelled. Message us in Customer Support and we will happily help you find another date.`,
         },
       }[status];
 
@@ -261,7 +261,9 @@ export const setBookingStatus = mutation({
         title: copy.title,
         body: copy.body,
         link: status === "cancelled" ? "/profile/chat" : "/profile/bookings",
-        tag: `booking-${bookingId}`,
+        // Each update lands as its own alert, so a confirmation never hides
+        // behind (or replaces) the "booking received" message.
+        tag: `guest-booking-${status}-${bookingId}`,
       });
     }
 

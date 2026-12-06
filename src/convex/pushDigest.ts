@@ -40,8 +40,8 @@ export const dailyTourDigest = internalMutation({
     const guests = live.reduce((total, booking) => total + booking.guests, 0);
     await notifyAdminDesk(ctx, {
       title: live.length
-        ? `${guests} guest${guests === 1 ? "" : "s"} travelling today`
-        : "No trips scheduled today",
+        ? `Admin · ${guests} guest${guests === 1 ? "" : "s"} travelling today`
+        : "Admin · No trips scheduled today",
       body: live.length
         ? `${live.length} trip${live.length === 1 ? "" : "s"} on the calendar for ${today}. Open Upcoming Trips for the manifest.`
         : "Nothing on the calendar for today.",
@@ -82,8 +82,8 @@ export const tomorrowTourDigest = internalMutation({
     const guests = live.reduce((total, booking) => total + booking.guests, 0);
     await notifyAdminDesk(ctx, {
       title: live.length
-        ? `${guests} guest${guests === 1 ? "" : "s"} travelling tomorrow`
-        : "No trips scheduled tomorrow",
+        ? `Admin · ${guests} guest${guests === 1 ? "" : "s"} travelling tomorrow`
+        : "Admin · No trips scheduled tomorrow",
       body: live.length
         ? `${live.length} trip${live.length === 1 ? "" : "s"} on the calendar for ${tomorrow}. Worth a quick check of pickups and guides.`
         : "Nothing on the calendar for tomorrow.",

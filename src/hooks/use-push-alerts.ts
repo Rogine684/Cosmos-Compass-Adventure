@@ -46,6 +46,35 @@ export function usePushAlerts(active: boolean) {
   const [busy, setBusy] = useState(false);
   const registrationRef = useRef<ServiceWorkerRegistration | null>(null);
 
+  /**
+   * Point this device's push endpoint at the account that is signed in now. A
+   * phone can carry more than one account (the admin desk and a guest, or a
+   * shared family phone), but the push service keeps a single owner per
+   * endpoint. Re-saving it here is what keeps the desk's alerts off a guest's
+   * phone and keeps the guest's own booking updates arriving after they sign
+   * in on a device the admin used earlier.
+   */
+  const rememberSubscription = useCallback(
+    async (subscription: PushSubscription) => {
+      const json = subscription.toJSON();
+      const endpoint = json.endpoint;
+      const keys = json.keys ?? {};
+      if (!endpoint || !keys.p256dh || !keys.auth) return false;
+
+      try {
+        await saveSubscription({
+          endpoint,
+          p256dh: keys.p256dh,
+          auth: keys.auth,
+        });
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    [saveSubscription],
+  );
+
   useEffect(() => {
     if (!active) return;
     if (!pushSupported()) {
@@ -66,6 +95,9 @@ export function usePushAlerts(active: boolean) {
 
         if (existing) {
           setStatus("subscribed");
+          if (Notification.permission === "granted" && !cancelled) {
+            await rememberSubscription(existing);
+          }
           return;
         }
         setStatus(
@@ -83,7 +115,7 @@ export function usePushAlerts(active: boolean) {
     return () => {
       cancelled = true;
     };
-  }, [active]);
+  }, [active, rememberSubscription]);
 
   /**
    * Store this device's push subscription with the deployment. Never asks for
@@ -115,19 +147,10 @@ export function usePushAlerts(active: boolean) {
           applicationServerKey: urlBase64ToUint8Array(publicKey),
         }));
 
-      const json = subscription.toJSON();
-      const endpoint = json.endpoint;
-      const keys = json.keys ?? {};
-      if (!endpoint || !keys.p256dh || !keys.auth) {
+      if (!(await rememberSubscription(subscription))) {
         setStatus("error");
         return "error";
       }
-
-      await saveSubscription({
-        endpoint,
-        p256dh: keys.p256dh,
-        auth: keys.auth,
-      });
 
       setStatus("subscribed");
       return "subscribed";
@@ -135,7 +158,7 @@ export function usePushAlerts(active: boolean) {
       setStatus("error");
       return "error";
     }
-  }, [publicKey, saveSubscription]);
+  }, [publicKey, rememberSubscription]);
 
   const enable = useCallback(async () => {
     if (busy) return status;
