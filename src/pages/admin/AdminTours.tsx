@@ -161,11 +161,11 @@ export default function TourTitlePage() {
             Tour Title
           </h2>
           <p className="mt-1 max-w-3xl text-[13px] text-muted-foreground">
-            These are the main destination headings on the guest website, such
-            as Cebu City Tour. Click a title to rename it, or use ↑ ↓ to change
+            These are the main destination headings on the guest website,             such as Cebu City Tour. Click a title to rename it, or use ↑ ↓ to change
             the order the headings appear in. Changes are saved right away.
             Individual tours are managed inside each tour category on the
-            sidebar.
+            sidebar. Each category's own homepage cover photo is uploaded on
+            that category's page, under "Homepage cover photo".
           </p>
         </div>
       </div>
@@ -201,7 +201,7 @@ export default function TourTitlePage() {
                     to={`/admin/tours/${section.area}/manage`}
                     className="font-medium text-primary hover:underline"
                   >
-                    Manage individual tours
+                    Manage tours &amp; homepage cover
                   </Link>
                 </p>
               </div>

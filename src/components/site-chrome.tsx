@@ -11,9 +11,9 @@ import {
   Sparkles,
 } from "@/components/christmas";
 import { initials } from "@/lib/format";
-import { TOURS } from "@/convex/tourCatalog";
 import { ADMIN_EMAIL } from "@/convex/config";
 import { useAuth } from "@/hooks/use-auth";
+import { useInstallState } from "@/hooks/use-install-state";
 import { useSite } from "@/hooks/use-site";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
@@ -34,6 +34,7 @@ import {
   MessageSquare,
   Settings,
   Shield,
+  Smartphone,
   User,
 } from "lucide-react";
 import { Link, useNavigate } from "react-router";
@@ -122,6 +123,12 @@ const PUBLIC_NAV = [
 ];
 
 export function SiteHeader() {
+  // Inside the installed app the invite is pointless — and confusing — so it
+  // disappears instead of asking a guest to install what they already have.
+  // On a preview or local address there is no install at all: an app made there
+  // dies with the preview, so we never offer it.
+  const { installed, installable } = useInstallState();
+
   return (
     <header className="sticky top-0 z-50 border-b border-white/60 bg-white/90 backdrop-blur-md supports-[backdrop-filter]:bg-white/80">
       <span
@@ -144,6 +151,18 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {/* Guests arriving from Facebook have no QR card in hand: keep a
+              one-tap route to the install page in the header at every size. */}
+          {!installed && installable && (
+            <Link
+              to="/install"
+              className="flex h-10 items-center gap-1.5 rounded-full bg-[#f7e9e7] px-2.5 text-[12.5px] font-semibold text-[#8b0f20] ring-1 ring-[#ecd3d0] transition-colors hover:bg-[#f2dcd8] sm:px-3.5"
+            >
+              <Smartphone className="size-3.5 shrink-0" />
+              <span className="whitespace-nowrap">Install App</span>
+            </Link>
+          )}
+
           <Button
             asChild
             className="hidden h-10 gap-1.5 rounded-full px-5 text-[12.5px] sm:inline-flex"
@@ -218,7 +237,7 @@ export function SidebarMenu() {
       >
         <Link to="/auth">
           <Lock className="size-3.5" />
-          <span className="hidden min-[360px]:inline">Log In</span>
+          <span className="whitespace-nowrap">Log In</span>
         </Link>
       </Button>
     );
@@ -443,10 +462,11 @@ export function Container({
 export function SiteFooter() {
   const site = useSite();
   const { user } = useAuth();
+  const { installed, installable } = useInstallState();
   // Same live, ordered list the homepage uses, so a reorder in the admin portal
   // is reflected in the footer too.
   const liveTours = useQuery(api.tours.list);
-  const footerTours = (liveTours ?? TOURS).filter((tour) => tour.visible);
+  const footerTours = (liveTours ?? []).filter((tour) => tour.visible);
   // The operations console is never advertised to guests or normal accounts.
   const isAdmin = user?.email?.toLowerCase() === ADMIN_EMAIL;
 
@@ -474,6 +494,26 @@ export function SiteFooter() {
               <MapPin className="mt-0.5 size-3.5 shrink-0 text-amber-300" />
               {site.contactAddress}
             </div>
+
+            {!installed && installable && (
+              <Link
+                to="/install"
+                className="group inline-flex items-center gap-3 rounded-2xl bg-white/10 py-2.5 pr-3.5 pl-2.5 ring-1 ring-white/20 transition-colors hover:bg-white/15"
+              >
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-amber-300">
+                  <Smartphone className="size-4 text-[#5c0a15]" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-white">
+                    Install App
+                  </span>
+                  <span className="block text-[11.5px] text-rose-100/85">
+                    One tap to install — no app store needed
+                  </span>
+                </span>
+                <ArrowRight className="size-4 shrink-0 text-amber-200 transition-transform group-hover:translate-x-0.5" />
+              </Link>
+            )}
           </div>
 
           <div>
@@ -485,7 +525,7 @@ export function SiteFooter() {
                 <li key={tour.slug}>
                   <Link
                     to={`/tours/${tour.slug}`}
-                    className="text-sm text-rose-100/85 transition-colors hover:text-amber-100"
+                    className="-my-1 inline-block py-1 text-sm text-rose-100/85 transition-colors hover:text-amber-100"
                   >
                     {tour.shortName}
                   </Link>
@@ -508,7 +548,7 @@ export function SiteFooter() {
                 <li key={item.label}>
                   <Link
                     to={item.href}
-                    className="text-sm text-rose-100/85 transition-colors hover:text-amber-100"
+                    className="-my-1 inline-block py-1 text-sm text-rose-100/85 transition-colors hover:text-amber-100"
                   >
                     {item.label}
                   </Link>
@@ -529,7 +569,7 @@ export function SiteFooter() {
                     <li key={item.href}>
                       <Link
                         to={item.href}
-                        className="text-sm text-rose-100/85 transition-colors hover:text-amber-100"
+                        className="-my-1 inline-block py-1 text-sm text-rose-100/85 transition-colors hover:text-amber-100"
                       >
                         {item.label}
                       </Link>
@@ -557,7 +597,7 @@ export function SiteFooter() {
                         rel={
                           href.startsWith("http") ? "noreferrer" : undefined
                         }
-                        className="flex items-center gap-2 transition-colors hover:text-amber-100"
+                        className="-my-1 flex items-center gap-2 py-1 transition-colors hover:text-amber-100"
                       >
                         <Icon className="size-3.5 shrink-0 text-amber-300" />
                         <span className="min-w-0 break-words">{value}</span>

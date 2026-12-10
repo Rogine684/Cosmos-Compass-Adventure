@@ -22,42 +22,22 @@ export default defineConfig({
     // Optimize chunk splitting
     rollupOptions: {
       output: {
-        // Manual chunk splitting for better caching and lazy loading
-        manualChunks: {
-          // Vendor chunks for large libraries
-          'react-vendor': ['react', 'react-dom', 'react-router'],
-          'convex-vendor': ['convex'],
-          // Large UI library chunks
-          'radix-ui': [
-            '@radix-ui/react-accordion',
-            '@radix-ui/react-alert-dialog',
-            '@radix-ui/react-avatar',
-            '@radix-ui/react-checkbox',
-            '@radix-ui/react-collapsible',
-            '@radix-ui/react-context-menu',
-            '@radix-ui/react-dialog',
-            '@radix-ui/react-dropdown-menu',
-            '@radix-ui/react-hover-card',
-            '@radix-ui/react-label',
-            '@radix-ui/react-menubar',
-            '@radix-ui/react-navigation-menu',
-            '@radix-ui/react-popover',
-            '@radix-ui/react-progress',
-            '@radix-ui/react-radio-group',
-            '@radix-ui/react-scroll-area',
-            '@radix-ui/react-select',
-            '@radix-ui/react-separator',
-            '@radix-ui/react-slider',
-            '@radix-ui/react-switch',
-            '@radix-ui/react-tabs',
-            '@radix-ui/react-toggle',
-            '@radix-ui/react-toggle-group',
-            '@radix-ui/react-tooltip',
-          ],
-          // Heavy optional libraries - separate chunks for better lazy loading
-          'framer-motion': ['framer-motion'],
-          'charts': ['recharts'],
-          'forms': ['react-hook-form', '@hookform/resolvers', 'zod'],
+        // Chunk splitting, as a function so that shared modules (icons) are
+        // collected into one file. The object form gave every icon its own
+        // tiny chunk, and each chunk is a separate request: a homepage visit
+        // cost 78 requests against the site's 20,000-per-day limit.
+        manualChunks(id: string) {
+          if (!id.includes("node_modules")) return undefined;
+          if (/node_modules\/(react|react-dom|react-router|react-router-dom|scheduler)\//.test(id))
+            return "react-vendor";
+          if (/node_modules\/convex\//.test(id)) return "convex-vendor";
+          if (/node_modules\/@radix-ui\//.test(id)) return "radix-ui";
+          if (/node_modules\/framer-motion\//.test(id)) return "framer-motion";
+          if (/node_modules\/recharts\//.test(id)) return "charts";
+          if (/node_modules\/(react-hook-form|@hookform\/resolvers|zod)\//.test(id))
+            return "forms";
+          if (/node_modules\/lucide-react\//.test(id)) return "icons";
+          return undefined;
         },
         // Optimize chunk size
         chunkFileNames: 'assets/[name]-[hash].js',
@@ -96,10 +76,14 @@ export default defineConfig({
     // Bind to all interfaces so the browser runtime's server-ready event fires.
     host: true,
     port: 5173,
-    // Same as Vite's default (localhost and IPs are always allowed), declared
-    // explicitly so __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS can append the
-    // ephemeral cloud preview hostname at startup instead of hardcoding it here.
-    allowedHosts: [],
+    // Vite's default only allows localhost and IP hosts, but the cloud preview
+    // proxy reaches this server under its own hostname. The hostname is
+    // ephemeral, so it is passed in at startup as a comma-separated list (
+    // DEV_ALLOWED_HOSTS) instead of being hardcoded in this file.
+    allowedHosts: (process.env.DEV_ALLOWED_HOSTS ?? "")
+      .split(",")
+      .map((entry) => entry.trim())
+      .filter(Boolean),
     // Keep HMR on, but disable full-screen error overlay
     hmr: {
       overlay: false,

@@ -37,7 +37,7 @@ import {
 
 export default function AdminTourEditor() {
   const { slug = "" } = useParams();
-  const tour = useQuery(api.tours.get, slug ? { slug } : "skip");
+  const tour = useQuery(api.tours.adminGet, slug ? { slug } : "skip");
 
   if (tour === undefined) {
     return (

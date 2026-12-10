@@ -13,8 +13,12 @@ import {
 import { AdventurerReviews } from "@/components/adventurer-reviews";
 import { HeroTourSlideshow } from "@/components/hero-tour-slideshow";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
-import { TourOfferCard } from "@/components/tour-offer-card";
-import { TourTitlePanel } from "@/components/tour-title-panel";
+import {
+  HomeTourSearch,
+  TourCategoryCard,
+  TourCategorySkeleton,
+  type TourCategorySummary,
+} from "@/components/tour-categories";
 import { Button } from "@/components/ui/button";
 import {
   Accordion,
@@ -24,7 +28,6 @@ import {
 } from "@/components/ui/accordion";
 import { api } from "@/convex/_generated/api";
 import {
-  TOURS,
   TOUR_AREA_ORDER,
   defaultTourTitle,
   tourAreaSlug,
@@ -84,7 +87,7 @@ export default function Landing() {
   const titleSections = useSafeQuery(api.tourTitles.list);
   const liveGuests = useSafeQuery(api.siteContent.liveGuests);
   // Guests only see tours the admin has switched on with the eye icon.
-  const tours = (liveTours ?? TOURS).filter((tour) => tour.visible);
+  const tours = (liveTours ?? []).filter((tour) => tour.visible);
   // Every tour is grouped by the area it belongs to, in the fixed page order
   // (Cebu City, Moalboal, Badian, Oslob, Bohol, Siquijor, Negros, Combo,
   // Private Transportation). The first tour of an area carries its numbered
@@ -125,6 +128,34 @@ export default function Landing() {
       lead: offers[0],
       offers,
     }));
+
+  // The homepage shows one card per tour category instead of every single
+  // offer. The title, order and cover photo come from the admin Tour Title
+  // settings; only categories with at least one published tour appear. Until a
+  // cover photo is uploaded, the first published tour's own photo stands in —
+  // it is only ever shown on this card.
+  const categories: TourCategorySummary[] =
+    titleSections && titleSections.length > 0
+      ? titleSections
+          .filter((section) => section.tourCount > 0)
+          .map((section) => ({
+            area: section.area,
+            title: section.title,
+            description: section.description,
+            coverPhoto: section.coverPhoto,
+            tourCount: section.tourCount,
+          }))
+      : tourGroups.map((group) => ({
+          area: group.area,
+          title: group.title,
+          tourCount: group.offers.length,
+        }));
+
+  // Nothing photo-bearing is drawn until the live catalogue answers: the
+  // bundled fallback still carries the original stock photos, and flashing
+  // them on a slow connection made guests think the old tours were back.
+  const catalogueReady =
+    liveTours !== undefined && titleSections !== undefined;
 
   const liveGuestsList = liveGuests?.liveGuests ?? [];
 
@@ -304,29 +335,28 @@ export default function Landing() {
               </div>
             </div>
 
-            {tours.length === 0 ? (
+            {!catalogueReady ? (
+              <TourCategorySkeleton />
+            ) : (
+              <>
+                <HomeTourSearch categories={categories} tours={tours} />
+
+                {categories.length === 0 ? (
               <p className="mt-8 rounded-2xl border border-sky-100 bg-white p-6 text-center text-[13px] text-slate-600">
                 No tours are published right now. Message Customer Support and
                 the team will send you the latest routes.
               </p>
             ) : (
-              <div className="mt-8 grid grid-cols-1 gap-8">
-                {tourGroups.map((group, index) => (
-                  <div
-                    key={group.lead?.slug ?? group.offers[0].slug}
-                    className="space-y-3"
-                  >
-                    <TourTitlePanel
-                      tour={group.lead}
-                      title={group.title}
-                      index={index}
-                    />
-                    {group.offers.map((tour) => (
-                      <TourOfferCard key={tour.slug} tour={tour} />
-                    ))}
-                  </div>
+              <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {categories.map((category) => (
+                  <TourCategoryCard
+                    key={category.area}
+                    category={category}
+                  />
                 ))}
               </div>
+                )}
+              </>
             )}
           </div>
         </section>

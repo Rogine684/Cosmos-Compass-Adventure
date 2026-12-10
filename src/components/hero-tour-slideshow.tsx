@@ -2,7 +2,6 @@ import { useSite } from "@/hooks/use-site";
 import { useQuery } from "convex/react";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/convex/_generated/api";
-import { TOURS } from "@/convex/tourCatalog";
 import type { Tour } from "@/convex/tourCatalog";
 import {
   Carousel,
@@ -13,7 +12,7 @@ import {
 
 function tourPhotos(tours: readonly Tour[] | null | undefined): string[] {
   const out: string[] = [];
-  for (const tour of tours ?? TOURS) {
+  for (const tour of tours ?? []) {
     if (
       typeof tour !== "object" ||
       tour === null ||
@@ -123,20 +122,27 @@ export function HeroTourSlideshow() {
         </CarouselContent>
       </Carousel>
 
+      {/* The dot stays small, but the button around it is a finger-sized
+          target — a 6px dot is impossible to tap on a phone. */}
       {slideCount > 1 && (
-        <div className="absolute right-5 bottom-5 flex items-center gap-1.5">
+        <div className="absolute right-3 bottom-1 flex items-center">
           {slides.map((_, i) => (
             <button
               key={i}
               type="button"
               aria-label={`Show slide ${i + 1}`}
+              aria-current={i === active ? "true" : undefined}
               onClick={() => embla?.scrollTo(i)}
-              className={
-                i === active
-                  ? "h-1.5 w-6 rounded-full bg-white transition-all"
-                  : "h-1.5 w-1.5 rounded-full bg-white/50 transition-all hover:bg-white/80"
-              }
-            />
+              className="flex h-11 w-8 items-center justify-center"
+            >
+              <span
+                className={
+                  i === active
+                    ? "h-1.5 w-6 rounded-full bg-white transition-all"
+                    : "h-1.5 w-1.5 rounded-full bg-white/50 transition-all hover:bg-white/80"
+                }
+              />
+            </button>
           ))}
         </div>
       )}

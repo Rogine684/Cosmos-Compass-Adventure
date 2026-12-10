@@ -118,6 +118,13 @@
   * {
     @apply border-border outline-ring/50;
   }
+  /* Applied for one frame while a route change jumps to the top of the new
+     page, so opening a tour starts at the top instead of gliding up from the
+     previous page. See lib/scroll.ts. */
+  .no-smooth-scroll,
+  .no-smooth-scroll * {
+    scroll-behavior: auto !important;
+  }
   html {
     scroll-behavior: smooth;
     scroll-padding-top: 5.5rem;
@@ -130,6 +137,14 @@
     font-feature-settings:
       "ss01" 1,
       "cv11" 1;
+  }
+  /* Phones count the browser bars inside 100vh, so a full-height page comes out
+     taller than the screen and scrolls by a few pixels. Use the visible height
+     on the browsers that know it, and keep 100vh everywhere else. */
+  @supports (min-height: 100dvh) {
+    .min-h-screen {
+      min-height: 100dvh;
+    }
   }
   /* Guard against a single wide child creating a page-level sideways scroll.
      Scoped to #root and using `clip` (not `hidden`) so sticky headers keep
@@ -174,14 +189,6 @@
     /* Removes the legacy 300ms tap delay / double-tap zoom on iOS and
        Android without disabling pinch zoom. */
     touch-action: manipulation;
-  }
-  /* iOS Safari zooms the page when a focused control is smaller than 16px. */
-  @media (pointer: coarse) {
-    input,
-    select,
-    textarea {
-      font-size: max(16px, 1em);
-    }
   }
 }
 
@@ -405,6 +412,18 @@
   );
   background-size: 220% 100%;
   animation: christmas-shimmer 5s linear infinite;
+}
+
+/* iOS Safari zooms the whole page when a focused field is smaller than 16px,
+   which leaves the layout off-screen after the keyboard closes. This rule sits
+   outside @layer base on purpose: a style that is not in a layer beats every
+   layered style, including the small text sizes set with utility classes. */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

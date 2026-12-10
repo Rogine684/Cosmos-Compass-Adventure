@@ -19,12 +19,17 @@ import {
   useLocation,
 } from "react-router";
 import { jumpToTop } from "@/lib/scroll";
+// Capture the browser's install offer as early as possible, so the QR landing
+// page at /install can turn it into a one-tap install.
+import "@/lib/install-prompt";
 import "./index.css";
 
 const Landing = lazy(() => import("./pages/Landing"));
 const TourDetail = lazy(() => import("./pages/TourDetail"));
+const ToursCategory = lazy(() => import("./pages/ToursCategory"));
 const AuthPage = lazy(() => import("./pages/Auth"));
 const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
+const Install = lazy(() => import("./pages/Install"));
 const Book = lazy(() => import("./pages/Book"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const GuestProfile = lazy(() => import("./pages/GuestProfile"));
@@ -174,8 +179,7 @@ class RootErrorBoundary extends React.Component<
 const CONVEX_URL = import.meta.env.VITE_CONVEX_URL as string;
 const convex = new ConvexReactClient(CONVEX_URL);
 
-// Uploaded tour/slideshow photos are served from the Convex deployment, so warm
-// up that connection while React boots instead of on the first image request.
+// Warm the Convex origin so the first live queries can reuse one connection.
 if (typeof document !== "undefined" && CONVEX_URL) {
   try {
     const link = document.createElement("link");
@@ -271,10 +275,34 @@ createRoot(document.getElementById("root")!).render(
           <Suspense fallback={<RouteLoading />}>
             <Routes>
               <Route path="/" element={<Landing />} />
-              <Route path="/tours/:slug" element={<TourDetail />} />
+              {/* The destination behind a homepage category card. It lists the
+                  published tour offers of that one category. */}
+              <Route path="/tours/category/:area" element={<ToursCategory />} />
+              {/* Printed cards and old posts point at /tours and /contact. Send
+                  them to the right part of the home page, not its top. */}
+              <Route path="/tours" element={<Navigate to="/#tours" replace />} />
+              <Route path="/contact" element={<Navigate to="/#contact" replace />} />
+              {/* Full tour information is for signed-in guests. A visitor who
+                  opens one of these directly is sent to the existing sign-in /
+                  registration portal and brought straight back to it. */}
+              <Route
+                path="/tours/:slug"
+                element={
+                  <RequireAuth
+                    redirectImmediately
+                    title="Sign in to see tour details"
+                    description="Prices, the full itinerary and booking open once you sign in."
+                  >
+                    <TourDetail />
+                  </RequireAuth>
+                }
+              />
                             <Route path="/auth" element={<AuthPage redirectAfterAuth="/profile/*" />} />
               <Route path="/admin/login" element={<AuthPage redirectAfterAuth="/admin" />} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
+              {/* The destination of the guest install QR code: the pitch plus a
+                  real one-tap install. */}
+              <Route path="/install" element={<Install />} />
               <Route
                 path="/profile"
                 element={

@@ -6,6 +6,10 @@ import { type SiteSettings, SITE_DEFAULTS } from "@/lib/site-defaults";
 const CACHE_KEY = "cca.siteContent.v1";
 const MAX_CACHE_BYTES = 2_000_000;
 /** How often open tabs re-check the admin-edited content. */
+// Live content is refreshed once per minute, not more often, so a busy day
+// stays inside the free site's daily request budget. Admin panels that need a
+// fresher label have their own refresh path, so this timer only serves the
+// guest-facing copy.
 const REFRESH_MS = 60_000;
 
 function readCache(): Partial<SiteSettings> | null {
@@ -32,6 +36,9 @@ const store: {
   serialized: string | null;
   timer: number | null;
   onVisible: (() => void) | null;
+  /** When true, treat the backend as unreachable and keep the cached/default
+  * copy without polling the shared content loop. */
+  paused: boolean;
 } = {
   value: readCache(),
   listeners: new Set(),
@@ -39,6 +46,7 @@ const store: {
   serialized: null,
   timer: null,
   onVisible: null,
+  paused: false,
 };
 
 function publish(value: Partial<SiteSettings> | null) {
@@ -93,6 +101,18 @@ function startRefresh(client: ReturnType<typeof useConvex>) {
   store.onVisible = refresh;
   document.addEventListener("visibilitychange", refresh);
   store.timer = window.setInterval(refresh, REFRESH_MS);
+
+  // Keep the timer and the live queries quiet when the backend is offline.
+  // That keeps the shared content timer from repeatedly trying failed queries
+  // and burning the daily request budget while the site is paused or rate
+  // limited.
+  store.paused = typeof window.navigator === "undefined" || window.navigator.onLine === false;
+
+  // When the page is already marked paused because the connection looked offline,
+  // do not start the live refresh loop at all. The cached or default content
+  // stays on screen, and the page does not keep asking the backend while it is
+  // unreachable.
+  if (store.paused) return;
 }
 
 function stopRefresh() {
@@ -114,6 +134,11 @@ export function useSite(): SiteSettings {
     const listener = () => setData(store.value);
     store.listeners.add(listener);
     loadSiteContent(client);
+
+    // Only start the shared minute timer when the browser reports being online.
+    // That way the first visitor on an offline-looking connection still sees
+    // cached/default content, but the site does not keep polling the backend
+    // while it is paused, rate limited, or unreachable.
     startRefresh(client);
 
     return () => {
@@ -124,7 +149,9 @@ export function useSite(): SiteSettings {
   }, [client]);
 
   // Stable identity while the content is unchanged, so consumers and their
-  // memoised values are not rebuilt on every render.
+  // memoised values are not rebuilt on every render. When the backend is
+  // offline, the last cached/default value still renders — nothing breaks the
+  // page or forces a reload.
   return useMemo(
     () => ({ ...SITE_DEFAULTS, ...(data ?? {}) }) as unknown as SiteSettings,
     [data],

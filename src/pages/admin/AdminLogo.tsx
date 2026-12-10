@@ -91,7 +91,7 @@ export default function AdminLogo() {
               />
             ) : (
               <img
-                src="/logo.svg"
+                src="/icons/icon-512.png?v=2"
                 alt={logoText}
                 className="size-10 object-contain"
               />

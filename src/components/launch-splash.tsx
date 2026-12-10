@@ -1,46 +1,28 @@
-import { useEffect, useState } from "react";
-import { cn } from "@/lib/utils";
+import { useEffect } from "react";
 
 /**
- * The launch screen the app opens with: company logo, the Explore · Discover ·
- * Create Memories tagline and a slim loading shimmer.
+ * Fades out the launch screen that index.html already painted.
  *
- * The same markup is in index.html so the screen paints before the JavaScript
- * bundle arrives; this copy takes over on the first React paint and fades away
- * once the app is ready.
+ * The markup and the styles live in index.html so the first paint is the
+ * designed beach screen. React does not draw a second copy: it only adds the
+ * leaving class to the existing node and removes it when the fade ends.
  */
 export function LaunchSplash() {
-  const [leaving, setLeaving] = useState(false);
-  const [done, setDone] = useState(false);
-
   useEffect(() => {
-    const hold = window.setTimeout(() => setLeaving(true), 2200);
-    const remove = window.setTimeout(() => setDone(true), 2700);
+    const splash = document.getElementById("boot-splash");
+    if (!splash) return;
+
+    const hold = window.setTimeout(
+      () => splash.classList.add("boot-splash--leaving"),
+      2200,
+    );
+    const remove = window.setTimeout(() => splash.remove(), 2750);
+
     return () => {
       window.clearTimeout(hold);
       window.clearTimeout(remove);
     };
   }, []);
 
-  if (done) return null;
-
-  return (
-    <div
-      className={cn("boot-splash", leaving && "boot-splash--leaving")}
-      aria-hidden="true"
-    >
-      <img
-        src="/icons/icon-512.png"
-        alt=""
-        width={228}
-        height={228}
-        className="boot-splash__logo"
-      />
-      <p className="boot-splash__tagline">
-        Explore<span className="boot-splash__dot">·</span>Discover
-        <span className="boot-splash__dot">·</span>Create Memories.
-      </p>
-      <span className="boot-splash__bar" />
-    </div>
-  );
+  return null;
 }

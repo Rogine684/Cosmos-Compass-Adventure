@@ -250,6 +250,12 @@ const schema = defineSchema(
       title: v.string(),
       // position of the heading on the guest homepage; lower numbers first
       sortOrder: v.number(),
+      // cover photo of this category's card on the guest homepage, uploaded
+      // separately in the admin portal. It is never used as a tour photo and
+      // never replaces the photo of an individual tour offer.
+      coverPhoto: v.optional(v.string()),
+      // optional introduction shown at the top of the category page
+      description: v.optional(v.string()),
       updatedAt: v.number(),
     }).index("by_area", ["area"]),
 

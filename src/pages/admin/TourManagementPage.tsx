@@ -8,8 +8,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { TourPhoto } from "@/components/tour-photo";
+import { CategoryCoverPanel } from "@/pages/admin/category-cover-panel";
 import { compressImage } from "@/lib/image-compress";
-import { peso, slotLabel } from "@/lib/format";
+import { departureLine, peso } from "@/lib/format";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -34,7 +35,7 @@ import {
 import { toast } from "sonner";
 import { tourAreaSlug } from "@/convex/tourCatalog";
 
-type TourItem = FunctionReturnType<typeof api.tours.list>[number];
+type TourItem = FunctionReturnType<typeof api.tours.adminList>[number];
 
 const norm = (value?: string) => (value ?? "").trim().toLowerCase();
 
@@ -159,8 +160,8 @@ export default function TourManagementPage() {
   const navigate = useNavigate();
   const convex = useConvex();
 
-  const tours = useQuery(api.tours.list);
-  const categoryTour = useQuery(api.tours.get, slug ? { slug } : "skip");
+  const tours = useQuery(api.tours.adminList);
+  const categoryTour = useQuery(api.tours.adminGet, slug ? { slug } : "skip");
   const update = useMutation(api.tours.update);
   const removeTour = useMutation(api.tours.remove);
   const create = useMutation(api.tours.create);
@@ -434,6 +435,12 @@ export default function TourManagementPage() {
           Add New Tour
         </Button>
       </header>
+
+      {/* The homepage cover belongs to this destination's card, not to a single
+          offer, so it stays out of the way while a new tour is being added. */}
+      {!adding && (
+        <CategoryCoverPanel area={slug} categoryLabel={categoryLabel} />
+      )}
 
       {adding && (
         <section className="rounded-2xl border border-sky-100 bg-white p-5 shadow-sm">
@@ -931,7 +938,9 @@ export default function TourManagementPage() {
                     <div className="min-w-0">
                       <p className="text-[12px] text-slate-600">
                         {tour.duration}
-                        {tour.slots[0] ? ` · ${slotLabel(tour.slots[0])}` : ""}
+                        {departureLine(tour.departure, tour.slots[0])
+                          ? ` · ${departureLine(tour.departure, tour.slots[0])}`
+                          : ""}
                       </p>
                       <p className="mt-0.5 text-[11.5px] text-muted-foreground">
                         {tour.region}

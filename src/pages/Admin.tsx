@@ -184,7 +184,7 @@ function AdminNav({
   collapsed?: boolean;
   onNavigate?: () => void;
 }) {
-  const tours = useQuery(api.tours.list);
+  const tours = useQuery(api.tours.adminList);
 
   // Tour links come from the database, so a tour added in the admin portal
   // gets its own sidebar entry and editor page automatically.
@@ -331,7 +331,7 @@ function GuestRedirect({ signedIn }: { signedIn: boolean }) {
 export function AdminPage() {
   const { user, isLoading, isAuthenticated } = useAuth();
   const location = useLocation();
-  const tours = useQuery(api.tours.list);
+  const tours = useQuery(api.tours.adminList);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -432,7 +432,9 @@ export function AdminPage() {
         {/* Main column */}
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-sky-100 bg-white/90 px-4 backdrop-blur-xl sm:px-6">
-            <div className="flex items-center gap-3">
+            {/* min-w-0 + flex-1 lets the title truncate instead of pushing the
+                account button off the right edge of a narrow phone. */}
+            <div className="flex min-w-0 flex-1 items-center gap-3">
               <Button
                 variant="ghost"
                 size="icon"
@@ -452,7 +454,7 @@ export function AdminPage() {
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex shrink-0 items-center gap-2.5">
               <span className="hidden rounded-full bg-emerald-50 px-3 py-1.5 text-[11px] font-semibold text-emerald-700 sm:inline">
                 Administrator
               </span>

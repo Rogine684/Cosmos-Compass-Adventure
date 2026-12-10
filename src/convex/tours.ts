@@ -1,12 +1,15 @@
+import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import { requireAdmin } from "./guards";
+import { TOURS } from "./tourCatalogData";
 import {
-  TOURS,
   isTourSlug,
   tourAreaRank,
   type Tour,
 } from "./tourCatalog";
+// The bundled catalogue lives in its own module so the browser bundle never
+// carries the catalogue's own prices; only the backend reads it.
 
 function slugify(value: string) {
   return value
@@ -238,16 +241,77 @@ export async function getTour(ctx: QueryCtx, slug: string) {
   return tours.find((tour) => tour.slug === slug) ?? null;
 }
 
-/** Public: every tour with the live prices, photos and visibility. */
+/**
+ * The same tour, with every price field removed, for a visitor who is not
+ * signed in. Guest browsing stays open — name, photos, description and region
+ * are all kept — but no real price is ever sent to the browser, so it cannot
+ * be read from the page, the network response or the app's data.
+ */
+function withoutPrices(tour: Tour): Tour {
+  return {
+    ...tour,
+    price: 0,
+    discountPrice: undefined,
+    additionalFees: undefined,
+    deposit: undefined,
+    priceHidden: true,
+  };
+}
+
+/**
+ * Public: the tours on offer, with the live prices and photos. A tour the
+ * administrator hid ("Hidden" in the admin portal) is not offered to anyone —
+ * it disappears from the homepage, the categories, the search, the footer and
+ * the booking form — and only the administrator's own portal still receives
+ * it, so it can be published again.
+ */
 export const list = query({
   args: {},
-  handler: async (ctx) => getTours(ctx),
+  handler: async (ctx) => {
+    const tours = await getTours(ctx);
+    // Hidden tours are hidden everywhere a guest or a customer can look —
+    // including the administrator's own signed-in preview of the public site.
+    // The admin portal reads adminList instead, so management still works.
+    const offered = tours.filter((tour) => tour.visible !== false);
+    const viewerId = await getAuthUserId(ctx);
+    return viewerId ? offered : offered.map(withoutPrices);
+  },
+});
+
+/**
+ * Admin: the whole catalogue, hidden tours included, for the admin portal
+ * only. Its visibility toggle reads this so a hidden tour can be published
+ * again.
+ */
+export const adminList = query({
+  args: {},
+  handler: async (ctx) => {
+    await requireAdmin(ctx);
+    return await getTours(ctx);
+  },
 });
 
 /** Public: one tour for its detail page. */
 export const get = query({
   args: { slug: v.string() },
-  handler: async (ctx, { slug }) => getTour(ctx, slug),
+  handler: async (ctx, { slug }) => {
+    const tour = await getTour(ctx, slug);
+    if (!tour) return null;
+    // A hidden tour has no public detail page at all, not even for the
+    // administrator's signed-in preview; adminGet serves the editor instead.
+    if (tour.visible === false) return null;
+    const viewerId = await getAuthUserId(ctx);
+    return viewerId ? tour : withoutPrices(tour);
+  },
+});
+
+/** Admin: one tour, hidden ones included, for the tour editor. */
+export const adminGet = query({
+  args: { slug: v.string() },
+  handler: async (ctx, { slug }) => {
+    await requireAdmin(ctx);
+    return await getTour(ctx, slug);
+  },
 });
 
 /**
