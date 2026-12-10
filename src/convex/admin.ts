@@ -4,7 +4,10 @@ import { ConvexError, v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { notifyGuest } from "./notify";
 import { getTour } from "./tours";
-import { bookingGuestLimit, isFlatPriceOffer } from "./tourCatalog";
+import {
+  isFlatPriceOffer,
+  MAX_GUESTS_PER_BOOKING,
+} from "./tourCatalog";
 
 const ADMIN_EMAIL = "cosmoscompassadventure@gmail.com";
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -348,6 +351,9 @@ export const updateBooking = mutation({
     pickup: v.optional(v.string()),
     dropoff: v.optional(v.string()),
     notes: v.optional(v.string()),
+    // Staff can set the final total by hand, e.g. to give the guest a special
+    // discount. When it is left out, the total follows the tour price as before.
+    total: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
     await requireAdmin(ctx);
@@ -367,29 +373,39 @@ export const updateBooking = mutation({
       throw new ConvexError("Please enter at least one traveller.");
     }
 
-    // A booking never holds more travellers than one booking allows: the tour's
-    // capacity for a flat-price offer, 999 for a per-guest tour. A booking may
-    // already sit above a lowered capacity: staff must still be able to fix its
-    // details and bring the count down, they just can't grow it further.
-    const tour = await getTour(ctx, booking.tourSlug);
-    const priceIsFlat = isFlatPriceOffer(tour ?? { slug: booking.tourSlug });
-    const maxGuests = bookingGuestLimit(tour ?? { slug: booking.tourSlug });
-    if (args.guests > maxGuests && args.guests > booking.guests) {
+    // Staff can set any group size the guest asked for, even above a flat-price
+    // offer's capacity: extra travellers need extra transport, and the desk
+    // arranges that with the guest. The only cap is the same 999 the guest form
+    // uses for one booking.
+    if (args.guests > MAX_GUESTS_PER_BOOKING) {
       throw new ConvexError(
-        booking.guests > maxGuests
-          ? `This booking already has ${booking.guests} travellers, above the tour's capacity of ${maxGuests}. You can lower it or keep it, but not raise it — arrange extra transport for the bigger group.`
-          : `${booking.tourName} takes up to ${maxGuests} travellers per booking. Raise the tour's capacity in Tour Management for a bigger group, or arrange extra transport.`,
+        `One booking holds up to ${MAX_GUESTS_PER_BOOKING} travellers. Make a second booking for a bigger group.`,
       );
     }
+    const tour = await getTour(ctx, booking.tourSlug);
+    const priceIsFlat = isFlatPriceOffer(tour ?? { slug: booking.tourSlug });
 
     // Keep the rate the guest booked at. A tour sold at one price per booking
     // (private transport and any Private Transportation offer) keeps that one
     // total, while every per-traveller tour follows the new group size.
-    const total = priceIsFlat
-      ? booking.total
-      : booking.guests > 0
-        ? Math.round((booking.total / booking.guests) * args.guests)
-        : booking.total;
+    let total: number;
+    if (args.total !== undefined) {
+      if (!Number.isFinite(args.total) || args.total < 0) {
+        throw new ConvexError("Enter a total amount of ₱0 or more.");
+      }
+      if (args.total > 10_000_000) {
+        throw new ConvexError(
+          "That total is too large. Enter an amount below ₱10,000,000.",
+        );
+      }
+      total = Math.round(args.total);
+    } else {
+      total = priceIsFlat
+        ? booking.total
+        : booking.guests > 0
+          ? Math.round((booking.total / booking.guests) * args.guests)
+          : booking.total;
+    }
 
     await ctx.db.patch(args.bookingId, {
       date: args.date,

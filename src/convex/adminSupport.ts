@@ -9,9 +9,12 @@ import { notifyGuest } from "./notify";
  * last message and unread count, plus reply and read tracking.
  */
 export const conversations = query({
-  args: {},
-  handler: async (ctx) => {
+  // A search finds a guest by name or email even if they never sent a message,
+  // so staff can open a thread and write to them first.
+  args: { search: v.optional(v.string()) },
+  handler: async (ctx, { search }) => {
     await requireAdmin(ctx);
+    const term = (search ?? "").trim().toLowerCase();
 
     // The inbox only needs recent activity, not the entire message history.
     const messages = await ctx.db
@@ -54,6 +57,36 @@ export const conversations = query({
         };
       }),
     );
+
+    if (term.length >= 2) {
+      const known = new Set(rows.map((row) => row.userId));
+      const users = await ctx.db.query("users").collect();
+      const matches = users.filter((user) => {
+        if (known.has(user._id)) return false;
+        const name = (user.name ?? "").toLowerCase();
+        const email = (user.email ?? "").toLowerCase();
+        return name.includes(term) || email.includes(term);
+      });
+      for (const user of matches.slice(0, 25)) {
+        rows.push({
+          userId: user._id,
+          name: user.name ?? "Guest",
+          email: user.email ?? "",
+          image: user.image ?? null,
+          lastMessage: "No messages yet — write the first one.",
+          lastAt: 0,
+          lastFrom: "guest" as const,
+          unread: 0,
+          total: 0,
+        });
+      }
+      // Only the guests that match the search stay in the list.
+      return rows
+        .filter((row) =>
+          `${row.name} ${row.email}`.toLowerCase().includes(term),
+        )
+        .sort((a, b) => b.lastAt - a.lastAt);
+    }
 
     return rows.sort((a, b) => b.lastAt - a.lastAt);
   },

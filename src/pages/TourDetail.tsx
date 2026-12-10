@@ -4,17 +4,15 @@ import { TourOfferCard } from "@/components/tour-offer-card";
 import { Button } from "@/components/ui/button";
 import { api } from "@/convex/_generated/api";
 import {
-  TOURS,
   flatPriceTravellerText,
   groupSizeLine,
   isFlatPriceOffer,
-  isTourSlug,
 } from "@/convex/tourCatalog";
-import { longDate, peso, todayIso } from "@/lib/format";
+import { departureLine, longDate, peso, todayIso } from "@/lib/format";
 import { jumpToTop } from "@/lib/scroll";
 import { tourGradient } from "@/lib/tour-theme";
 import { cn } from "@/lib/utils";
-import { useSafeQuery } from "@/hooks/use-safe-query";
+import { useSafeQuery, useSafeQueryState } from "@/hooks/use-safe-query";
 import {
   ArrowRight,
   CalendarDays,
@@ -253,13 +251,9 @@ function label(
 
 export default function TourDetail() {
   const { slug = "" } = useParams();
-  const fallback = isTourSlug(slug)
-    ? TOURS.find((t) => t.slug === slug)!
-    : null;
-  // Query every slug, not just the bundled ones, so tours added in the admin
-  // portal open here too. The bundled entry only seeds the first paint.
-  const tour =
-    useSafeQuery(api.tours.get, slug ? { slug } : "skip") ?? fallback;
+  // Only the live tour is read here: the bundled catalogue still carries the
+  // original prices, and the guest must see the price the admin set today.
+  const tourState = useSafeQueryState(api.tours.get, slug ? { slug } : "skip");
   // The same live list the guest homepage renders, so other offers show the
   // identical photos, prices and visibility there and here.
   const liveTours = useSafeQuery(api.tours.list);
@@ -270,6 +264,51 @@ export default function TourDetail() {
   useEffect(() => {
     jumpToTop();
   }, [slug]);
+
+  // A pending answer is not a missing tour: while the tour is still loading the
+  // guest sees a skeleton, never "Tour not found".
+  if (tourState.status === "pending") {
+    return (
+      <div className="flex min-h-screen flex-col bg-background">
+        <SiteHeader />
+        <main className="mx-auto w-full max-w-5xl flex-1 px-5 py-10 sm:px-8">
+          <div className="h-3 w-28 animate-pulse rounded-full bg-slate-200" />
+          <div className="mt-6 aspect-[16/9] w-full animate-pulse rounded-3xl bg-slate-100" />
+          <div className="mt-8 h-7 w-2/3 animate-pulse rounded-full bg-slate-200" />
+          <div className="mt-4 h-3 w-full animate-pulse rounded-full bg-slate-100" />
+          <div className="mt-2.5 h-3 w-11/12 animate-pulse rounded-full bg-slate-100" />
+          <div className="mt-2.5 h-3 w-9/12 animate-pulse rounded-full bg-slate-100" />
+        </main>
+        <SiteFooter />
+      </div>
+    );
+  }
+
+  if (tourState.status === "error") {
+    return (
+      <div className="flex min-h-screen flex-col bg-background">
+        <SiteHeader />
+        <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center px-5 py-24 text-center">
+          <h1 className="text-2xl font-bold tracking-tight text-[#08243d]">
+            We couldn&rsquo;t load this tour
+          </h1>
+          <p className="mt-2 text-sm text-slate-600">
+            Check your connection, then try again. Nothing you booked is
+            affected.
+          </p>
+          <Button
+            className="mt-6 h-10 rounded-full px-5"
+            onClick={() => window.location.reload()}
+          >
+            Reload
+          </Button>
+        </main>
+        <SiteFooter />
+      </div>
+    );
+  }
+
+  const tour = tourState.data;
 
   if (!tour) {
     return (
@@ -291,7 +330,7 @@ export default function TourDetail() {
     );
   }
 
-  const related = (liveTours ?? TOURS)
+  const related = (liveTours ?? [])
     .filter((item) => item.slug !== tour.slug && item.visible)
     .slice(0, 3);
 
@@ -524,6 +563,16 @@ export default function TourDetail() {
                   </dt>
                   <dd className="font-medium">{tour.duration}</dd>
                 </div>
+                {tour.departure?.trim() && (
+                  <div className="flex items-center justify-between gap-3">
+                    <dt className="flex items-center gap-2 text-slate-500">
+                      <Clock3 className="size-3.5" /> Start / departure
+                    </dt>
+                    <dd className="text-right font-medium">
+                      {tour.departure.trim()}
+                    </dd>
+                  </div>
+                )}
                 <div className="flex items-center justify-between gap-3">
                   <dt className="flex items-center gap-2 text-slate-500">
                     <CalendarDays className="size-3.5" /> Next departures

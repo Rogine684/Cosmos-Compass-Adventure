@@ -17,6 +17,7 @@ import {
 import {
   bookingGuestLimit,
   isFlatPriceOffer,
+  MAX_GUESTS_PER_BOOKING,
 } from "@/convex/tourCatalog";
 import { longDate, peso, slotLabel, todayIso } from "@/lib/format";
 import {
@@ -186,18 +187,17 @@ function EditBookingForm({
   const updateBooking = useMutation(api.admin.updateBooking);
   // Staff edits stop at the same number the guest form and the backend use:
   // the capacity for a flat-price offer, 999 for a per-guest tour.
-  const tourInfo = useQuery(api.tours.get, { slug: booking.tourSlug });
+  const tourInfo = useQuery(api.tours.adminGet, { slug: booking.tourSlug });
   const priceIsFlat = isFlatPriceOffer(
     tourInfo ?? { slug: booking.tourSlug },
   );
   const maxGuests = bookingGuestLimit(
     tourInfo ?? { slug: booking.tourSlug },
   );
-  // A booking can already be above the capacity (booked before the cap, or the
-  // capacity was lowered). Its count stays editable so the rest of the details
-  // can still be fixed, but it cannot grow any further.
-  const guestLimit = Math.max(maxGuests, booking.guests);
-  const overCapacity = booking.guests > maxGuests;
+  // Staff can change the group size on any booking, even above a flat-price
+  // offer's capacity. Extra travellers just need extra transport, and the desk
+  // arranges that with the guest. The cap is the same 999 the guest form uses.
+  const guestLimit = MAX_GUESTS_PER_BOOKING;
   const [open, setOpen] = useState(false);
   const [date, setDate] = useState(booking.date);
   const [slot, setSlot] = useState(booking.slot);
@@ -207,21 +207,34 @@ function EditBookingForm({
   const [pickup, setPickup] = useState(booking.pickup ?? "");
   const [dropoff, setDropoff] = useState(booking.dropoff ?? "");
   const [notes, setNotes] = useState(booking.notes ?? "");
+  // The total starts at what the guest is charged now. Staff can type a new
+  // amount, for example when they give the guest a special discount.
+  const [totalAmount, setTotalAmount] = useState(String(booking.total));
+  const [totalEdited, setTotalEdited] = useState(false);
   const [busy, setBusy] = useState(false);
+  // A group bigger than the offer covers needs extra transport, so warn staff.
+  const overCapacity = (Number(guests) || 1) > maxGuests;
 
   async function save() {
+    const guestCount = Number(guests);
+    if (!Number.isInteger(guestCount) || guestCount < 1 || guestCount > guestLimit) {
+      toast.error(`Enter a number of guests from 1 to ${guestLimit}.`);
+      return;
+    }
     setBusy(true);
     try {
       const updated = await updateBooking({
         bookingId: booking._id,
         date,
         slot,
-        guests: Number(guests),
+        guests: guestCount,
         fullName,
         phone,
         pickup,
         dropoff: dropoff || undefined,
         notes,
+        total:
+          totalAmount.trim() === "" ? undefined : Number(totalAmount),
       });
       onSaved(updated as unknown as Row);
       setOpen(false);
@@ -297,23 +310,36 @@ function EditBookingForm({
             min={1}
             max={guestLimit}
             value={guests}
-            onChange={(event) =>
-              setGuests(
-                String(
-                  Math.min(
-                    Math.max(Number(event.target.value) || 1, 1),
-                    guestLimit,
+            onChange={(event) => {
+              // Keep the digits exactly as typed. Do not push a number back in
+              // while staff clear and retype it, or "2" becomes "12".
+              const typed = event.target.value;
+              setGuests(typed);
+              // Keep the total in step with the group size until staff type
+              // their own amount, so a discount is never lost by accident.
+              const nextGuests = Number(typed);
+              if (
+                !totalEdited &&
+                !priceIsFlat &&
+                booking.guests > 0 &&
+                Number.isInteger(nextGuests) &&
+                nextGuests > 0
+              ) {
+                setTotalAmount(
+                  String(
+                    Math.round(
+                      (booking.total / booking.guests) * nextGuests,
+                    ),
                   ),
-                ),
-              )
-            }
+                );
+              }
+            }}
             className="h-9"
           />
           {overCapacity ? (
             <p className="text-[10.5px] leading-4 text-amber-700">
-              This booking has {booking.guests} travellers — above the tour's
-              capacity of {maxGuests}. Lower it to {maxGuests}, or keep it while
-              you arrange extra transport.
+              {guests} travellers is above the {maxGuests} this offer covers.
+              The total stays the same — arrange extra transport with the guest.
             </p>
           ) : (
             <p className="text-muted-foreground text-[10.5px] leading-4">
@@ -383,9 +409,33 @@ function EditBookingForm({
           />
         </div>
       </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1">
+          <Label htmlFor="edit-total" className="text-[11.5px]">
+            Total amount (₱)
+          </Label>
+          <Input
+            id="edit-total"
+            type="number"
+            min={0}
+            step="1"
+            inputMode="numeric"
+            value={totalAmount}
+            onChange={(event) => {
+              setTotalEdited(true);
+              setTotalAmount(event.target.value);
+            }}
+            className="h-9"
+          />
+          <p className="text-muted-foreground text-[10.5px] leading-4">
+            Type the final amount to give a special discount. The guest sees
+            this total in their account.
+          </p>
+        </div>
+      </div>
       <p className="text-muted-foreground text-[11px]">
-        The total is recalculated from the tour price when the number of guests
-        changes.
+        The total follows the tour price when the number of guests changes,
+        until you type your own amount. Leave it empty to recalculate.
       </p>
       <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
         <Button

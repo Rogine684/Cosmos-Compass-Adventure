@@ -12,6 +12,18 @@ export function slotLabel(slot: string) {
   return `${hour12}:${String(minutes).padStart(2, "0")} ${suffix}`;
 }
 
+/**
+ * The Start / departure line on a tour card. The administrator can type any
+ * text ("Choose your own time", "8 AM", "Pick up at 7"), so the card shows
+ * exactly what was typed. Only when that field is empty does it fall back to
+ * the tour's first bookable time.
+ */
+export function departureLine(departure?: string, slot?: string) {
+  const written = departure?.trim();
+  if (written) return written;
+  return slot ? slotLabel(slot) : "";
+}
+
 export function isoDate(date: Date) {
   return format(date, "yyyy-MM-dd");
 }

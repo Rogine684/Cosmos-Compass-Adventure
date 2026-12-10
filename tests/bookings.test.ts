@@ -181,7 +181,7 @@ describe("admin booking edits", () => {
     expect(other).toMatchObject({ guests: 6, total: 6 * 1850 });
   });
 
-  test("staff cannot raise a flat-price booking past its capacity", async () => {
+  test("staff can raise a flat-price booking above its capacity", async () => {
     const { t, adminId, guestId } = await setup();
 
     const bookingId = await t.run((ctx) =>
@@ -202,19 +202,24 @@ describe("admin booking edits", () => {
       }),
     );
 
-    await expect(
-      t.withIdentity({ subject: adminId }).mutation(api.admin.updateBooking, {
+    // The desk can take a bigger group and arrange extra transport. The one
+    // price for the offer stays as booked.
+    const raised = await t
+      .withIdentity({ subject: adminId })
+      .mutation(api.admin.updateBooking, {
         bookingId,
         date: "2026-12-05",
         slot: "13:00",
         guests: 30,
         fullName: "Van Guest",
         phone: "09171234567",
-      }),
-    ).rejects.toThrow(/up to 12 travellers/i);
+      });
+
+    expect(raised).toMatchObject({ guests: 30, total: 4500 });
 
     const booking = await t.run((ctx) => ctx.db.get(bookingId));
-    expect(booking?.guests).toBe(4);
+    expect(booking?.guests).toBe(30);
+    expect(booking?.total).toBe(4500);
   });
 
   test("an over-capacity booking can still have its details fixed", async () => {
@@ -267,17 +272,18 @@ describe("admin booking edits", () => {
     booking = await t.run((ctx) => ctx.db.get(bookingId));
     expect(booking?.guests).toBe(12);
 
-    // It still cannot grow past the cap.
-    await expect(
-      t.withIdentity({ subject: adminId }).mutation(api.admin.updateBooking, {
-        bookingId,
-        date: "2026-12-02",
-        slot: "08:00",
-        guests: 25,
-        fullName: "Big Group",
-        phone: "09998887777",
-      }),
-    ).rejects.toThrow(/takes up to 12 travellers/i);
+    // It can grow past the cap too, since the desk sorts out extra transport.
+    await t.withIdentity({ subject: adminId }).mutation(api.admin.updateBooking, {
+      bookingId,
+      date: "2026-12-02",
+      slot: "08:00",
+      guests: 25,
+      fullName: "Big Group",
+      phone: "09998887777",
+    });
+    booking = await t.run((ctx) => ctx.db.get(bookingId));
+    expect(booking?.guests).toBe(25);
+    expect(booking?.total).toBe(4500);
   });
 
   test("an invalid date is rejected and the booking is untouched", async () => {

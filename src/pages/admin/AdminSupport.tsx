@@ -12,9 +12,11 @@ import {
   ImagePlus,
   Loader2,
   MessageSquare,
+  Search,
   Send,
   X,
 } from "lucide-react";
+import { Input } from "@/components/ui/input";
 
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const MAX_PHOTOS = 5;
@@ -71,7 +73,13 @@ function timeAgo(value: number) {
 }
 
 export default function AdminSupport() {
-  const conversations = useQuery(api.adminSupport.conversations);
+  // Staff can find a guest by name or email, even a guest who has not written
+  // yet, so they can send the first message about a booking.
+  const [term, setTerm] = useState("");
+  const search = term.trim();
+  const conversations = useQuery(api.adminSupport.conversations, {
+    search: search.length >= 2 ? search : undefined,
+  });
   const [activeId, setActiveId] = useState<Id<"users"> | null>(null);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
@@ -234,14 +242,32 @@ export default function AdminSupport() {
               </span>
             )}
           </div>
+          <div className="border-b border-sky-100 px-3 py-2.5">
+            <div className="relative">
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-slate-400" />
+              <Input
+                value={term}
+                onChange={(event) => setTerm(event.target.value)}
+                placeholder="Search guest name or email"
+                aria-label="Search guest by name or email"
+                className="h-9 rounded-full pl-8 text-[12.5px]"
+              />
+            </div>
+            {search.length === 1 && (
+              <p className="text-muted-foreground mt-1.5 text-[10.5px]">
+                Type one more letter to search.
+              </p>
+            )}
+          </div>
           {conversations === undefined ? (
             <div className="flex items-center gap-2 px-4 py-6 text-[12.5px] text-muted-foreground">
               <Loader2 className="size-3.5 animate-spin" /> Loading…
             </div>
           ) : conversations.length === 0 ? (
             <p className="px-4 py-6 text-[12.5px] leading-6 text-muted-foreground">
-              No guest messages yet. Guests can start a conversation from their
-              Customer Support page.
+              {search.length >= 2
+                ? `No guest matches “${search}”. Check the spelling, or ask for the email on the booking.`
+                : "No guest messages yet. Guests can start a conversation from their Customer Support page."}
             </p>
           ) : (
             <ul className="max-h-[240px] divide-y divide-sky-50 overflow-y-auto lg:max-h-[520px]">
@@ -271,11 +297,11 @@ export default function AdminSupport() {
                             <span className="rounded-full bg-primary px-1.5 py-0.5 text-[9.5px] font-bold text-white">
                               {row.unread}
                             </span>
-                          ) : (
+                          ) : row.lastAt > 0 ? (
                             <span className="shrink-0 text-[10px] text-slate-400">
                               {timeAgo(row.lastAt)}
                             </span>
-                          )}
+                          ) : null}
                         </div>
                         <p className="truncate text-[11px] text-muted-foreground">
                           {row.email}
@@ -291,9 +317,11 @@ export default function AdminSupport() {
                           {row.lastFrom === "admin" ? "You: " : ""}
                           {row.lastMessage}
                         </p>
-                        <p className="mt-0.5 text-[10px] text-slate-400 lg:hidden">
-                          {timeAgo(row.lastAt)}
-                        </p>
+                        {row.lastAt > 0 && (
+                          <p className="mt-0.5 text-[10px] text-slate-400 lg:hidden">
+                            {timeAgo(row.lastAt)}
+                          </p>
+                        )}
                       </div>
                     </div>
                   </button>
@@ -372,7 +400,8 @@ export default function AdminSupport() {
               </div>
             ) : messages.length === 0 ? (
               <p className="text-[12px] text-muted-foreground">
-                No messages in this thread yet.
+                No messages in this thread yet. Write the first one below — the
+                guest gets a notification.
               </p>
             ) : (
               messages.map((message) => (

@@ -15,8 +15,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import {
-  TOURS,
-  TOUR_BY_SLUG,
   bookingGuestLimit,
   isFlatPriceOffer,
   isPrivateTransferTour,
@@ -137,13 +135,15 @@ export default function Book() {
   const { user } = useAuth();
   const site = useSite();
   const liveTours = useSafeQuery(api.tours.list);
-  const catalog = liveTours ?? TOURS;
+  // Booking is only ever offered from the live catalogue, so the price the
+  // guest pays is the price the admin set — never an older bundled default.
+  const catalog = liveTours ?? [];
 
   const [slug, setSlug] = useState<string>(initialSlug);
   const [date, setDate] = useState(() => isoDate(new Date()));
-  const [time, setTime] = useState(
-    () => TOUR_BY_SLUG[initialSlug]?.slots[0] ?? "08:00",
-  );
+  // Empty until the guest picks a time, so the field can start on the tour's
+  // own first time without locking the guest to it.
+  const [timeChoice, setTime] = useState("");
   const [pickupHotel, setPickupHotel] = useState<string>("");
   const [pickupMeet, setPickupMeet] = useState<string>("");
   const [dropoffLocation, setDropoffLocation] = useState<string>("");
@@ -162,11 +162,16 @@ export default function Book() {
     null,
   );
 
+  // A tour that was hidden in the admin portal (or deleted) after a link was
+  // shared must not quietly turn into a different tour: the first offer is
+  // only used when the guest arrived without picking one.
+  const requestedTour = catalog.find((item) => item.slug === slug) ?? null;
   const tour =
-    catalog.find((item) => item.slug === slug) ??
-    TOUR_BY_SLUG[slug] ??
-    catalog[0] ??
-    TOURS[0];
+    requestedTour ?? (hasPreselectedTour ? null : (catalog[0] ?? null));
+  // The guest can start at any time they want. Their own pick always wins;
+  // the tour's first time is only the starting value of the field, used while
+  // the guest has not picked one yet (or after they clear it).
+  const time = timeChoice || tour?.slots[0] || "08:00";
   const createBooking = useMutation(api.bookings.create);
 
   const todayIso = isoDate(new Date());
@@ -178,31 +183,32 @@ export default function Book() {
   }, [month]);
   // Private vans and charters need both ends of the trip, so the pickup /
   // meet-up choice is replaced by a pickup and a drop-off field.
-  const privateTransfer = isPrivateTransferTour(tour);
+  const privateTransfer = tour ? isPrivateTransferTour(tour) : false;
   // Flat-price offers are one price per booking, so the operator sets the
   // group size (the tour's capacity) and the guest never picks a traveller
   // count. The price covers up to that capacity, and the admin adjusts the
   // real count on the booking afterwards.
-  const priceIsFlat = isFlatPriceOffer(tour);
+  const priceIsFlat = tour ? isFlatPriceOffer(tour) : false;
   // A flat-price offer is booked for the whole group its one price covers; a
   // per-guest tour takes up to 999 travellers on one booking.
-  const maxGuests = bookingGuestLimit(tour);
+  const maxGuests = tour ? bookingGuestLimit(tour) : 1;
   const clampGuests = (value: number) =>
     Math.min(Math.max(Math.round(value) || 1, 1), maxGuests);
   // Every tour other than Private Transportation is priced per traveller: the
   // guest says how many they are and the price follows.
   const guests = priceIsFlat ? maxGuests : clampGuests(guestChoice);
-  const unitPrice = unitPriceOf(tour);
-  const total = priceIsFlat ? unitPrice : unitPrice * guests;
+  const unitPrice = tour ? unitPriceOf(tour) : 0;
+  const total = tour ? (priceIsFlat ? unitPrice : unitPrice * guests) : 0;
   // The undiscounted price, so a promo booking can show the original total and
   // exactly how much the guest saved.
-  const listTotal = priceIsFlat ? tour.price : tour.price * guests;
+  const listTotal = tour ? (priceIsFlat ? tour.price : tour.price * guests) : 0;
   const discountAmount = Math.max(0, listTotal - total);
-  const confirmationListTotal = confirmation
-    ? priceIsFlat
-      ? tour.price
-      : tour.price * confirmation.guests
-    : 0;
+  const confirmationListTotal =
+    confirmation && tour
+      ? priceIsFlat
+        ? tour.price
+        : tour.price * confirmation.guests
+      : 0;
   const confirmationDiscount = confirmation
     ? Math.max(0, confirmationListTotal - confirmation.total)
     : 0;
@@ -211,9 +217,10 @@ export default function Book() {
   const travellerStep = hasPreselectedTour ? 2 : 3;
 
   function selectTour(next: string) {
-    const nextTour = catalog.find((item) => item.slug === next);
     setSlug(next);
-    setTime(TOUR_BY_SLUG[next]?.slots[0] ?? nextTour?.slots[0] ?? "08:00");
+    // A new tour starts again from its own first time, so a time picked for a
+    // different tour is never carried over.
+    setTime("");
     setError(null);
   }
 
@@ -424,6 +431,27 @@ export default function Book() {
     );
   }
 
+  if (!tour) {
+    const stillLoading = liveTours === undefined;
+    return (
+      <div className="min-h-screen">
+        <SiteHeader />
+        <main className="flex min-h-[60vh] flex-col items-center justify-center gap-3 px-5 text-center">
+          <p className="text-[13px] text-muted-foreground">
+            {stillLoading
+              ? "Loading the tour you picked…"
+              : "This tour isn’t available right now."}
+          </p>
+          {!stillLoading && (
+            <Button asChild className="h-9 rounded-full px-4 text-[13px]">
+              <Link to="/#tours">Browse the available tours</Link>
+            </Button>
+          )}
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen">
       <SiteHeader />
@@ -569,7 +597,7 @@ export default function Book() {
                     type="time"
                     step={900}
                     value={time}
-                    onChange={(event) => setTime(event.target.value || "08:00")}
+                    onChange={(event) => setTime(event.target.value)}
                     className="h-11 w-full text-[14px] sm:max-w-[190px]"
                   />
                   <p className="text-muted-foreground text-[11.5px] leading-5">
