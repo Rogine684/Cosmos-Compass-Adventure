@@ -8,7 +8,7 @@ import {
   groupSizeLine,
   isFlatPriceOffer,
 } from "@/convex/tourCatalog";
-import { departureLine, longDate, peso, todayIso } from "@/lib/format";
+import { longDate, peso, todayIso } from "@/lib/format";
 import { jumpToTop } from "@/lib/scroll";
 import { tourGradient } from "@/lib/tour-theme";
 import { cn } from "@/lib/utils";
@@ -563,16 +563,6 @@ export default function TourDetail() {
                   </dt>
                   <dd className="font-medium">{tour.duration}</dd>
                 </div>
-                {tour.departure?.trim() && (
-                  <div className="flex items-center justify-between gap-3">
-                    <dt className="flex items-center gap-2 text-slate-500">
-                      <Clock3 className="size-3.5" /> Start / departure
-                    </dt>
-                    <dd className="text-right font-medium">
-                      {tour.departure.trim()}
-                    </dd>
-                  </div>
-                )}
                 <div className="flex items-center justify-between gap-3">
                   <dt className="flex items-center gap-2 text-slate-500">
                     <CalendarDays className="size-3.5" /> Next departures
