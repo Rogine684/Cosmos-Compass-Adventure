@@ -206,12 +206,21 @@ export default function Landing() {
             className="christmas-float pointer-events-none absolute right-2 bottom-4 hidden opacity-95 sm:block"
           />
           <Snowfall contained count={38} />
-          <div className="pointer-events-auto relative mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-10 px-5 pt-16 pb-12 sm:px-8 sm:pt-20 sm:pb-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-14 lg:pt-24 lg:pb-20">
-            <div className="min-w-0">
-              <FestivePill className="mb-3">
+          {/* On a phone the hero is one column, so the greeting pill and the
+              photo slideshow are pulled above the headline with a negative
+              order: guests see the photos right under the greeting. The
+              wrapper is `contents` below `lg`, which puts pill and slideshow
+              in the hero grid itself, and back to a normal block on desktop,
+              where the slideshow keeps its place in the right column. */}
+          <div className="pointer-events-auto relative mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-6 px-5 pt-16 pb-12 sm:px-8 sm:pt-20 sm:pb-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-14 lg:pt-24 lg:pb-20">
+            <div className="contents min-w-0 lg:block">
+              <FestivePill className="order-[-2] mb-3 w-fit lg:order-none">
                 Merry Christmas · Season of Cebu adventures
               </FestivePill>
-              <p className="inline-flex items-center gap-2 rounded-full border border-sky-200/80 bg-white/80 px-3 py-1 text-[10.5px] font-semibold tracking-[0.16em] text-primary uppercase shadow-sm">
+              {/* `w-fit` keeps the chip narrow: below `lg` the hero children are
+                  grid items, and a grid item stretches to the full row by
+                  default. */}
+              <p className="inline-flex w-fit items-center gap-2 rounded-full border border-sky-200/80 bg-white/80 px-3 py-1 text-[10.5px] font-semibold tracking-[0.16em] text-primary uppercase shadow-sm">
                 <MapPin className="size-3.5 -ml-0.5" />
                 Cebu · Philippines
               </p>
@@ -283,7 +292,7 @@ export default function Landing() {
               </dl>
             </div>
 
-            <div className="min-w-0">
+            <div className="order-[-1] min-w-0 lg:order-none">
               <HeroTourSlideshow />
             </div>
           </div>
