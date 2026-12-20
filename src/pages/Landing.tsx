@@ -47,7 +47,6 @@ import {
   Wallet,
 } from "lucide-react";
 import { contactChannels } from "@/lib/contact";
-import { initials } from "@/lib/format";
 import { Link } from "react-router";
 
 const TRUST = [
@@ -212,7 +211,7 @@ export default function Landing() {
               wrapper is `contents` below `lg`, which puts pill and slideshow
               in the hero grid itself, and back to a normal block on desktop,
               where the slideshow keeps its place in the right column. */}
-          <div className="pointer-events-auto relative mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-6 px-5 pt-16 pb-12 sm:px-8 sm:pt-20 sm:pb-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-14 lg:pt-24 lg:pb-20">
+          <div className="pointer-events-auto relative mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-6 px-5 pt-8 pb-12 sm:px-8 sm:pt-20 sm:pb-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-14 lg:pt-24 lg:pb-20">
             <div className="contents min-w-0 lg:block">
               <FestivePill className="order-[-2] mb-3 w-fit lg:order-none">
                 Merry Christmas · Season of Cebu adventures
@@ -233,26 +232,26 @@ export default function Landing() {
                 {site.heroSubline}
               </p>
 
-              <div className="mt-7 flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:items-center">
+              {/* The old "Scroll down" arrow was easy to miss. The line sits
+                  above the button, so both are on the first screen, and the
+                  button now carries the same down arrow. */}
+              {/* On a phone the screen is short, so the button itself carries
+                  the scroll cue; the sentence is shown where there is room. */}
+              <p className="mt-6 hidden text-[12.5px] font-medium text-rose-50/90 lg:block">
+                Scroll down to see every tour we offer.
+              </p>
+
+              <div className="mt-7 flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:items-center lg:mt-3">
                 <Button
                   asChild
                   className="h-12 w-full gap-2 rounded-full px-6 text-[13.5px] shadow-lg shadow-sky-900/15 sm:w-auto"
                 >
-                  <a href="#tours">Browse Tour Offer</a>
+                  <a href="#tours">
+                    Browse Tour Offers
+                    <ArrowDown className="size-4" aria-hidden="true" />
+                  </a>
                 </Button>
               </div>
-
-              <a
-                href="#tours"
-                className="mx-auto mt-6 flex w-fit flex-col items-center gap-1.5 text-[11px] font-semibold tracking-[0.16em] text-rose-100/90 uppercase transition-colors hover:text-white"
-                aria-label="Scroll down to the tour offers"
-              >
-                <span>Scroll down</span>
-                <ArrowDown
-                  className="size-4 animate-bounce"
-                  aria-hidden="true"
-                />
-              </a>
 
               <dl className="mt-9 grid max-w-lg grid-cols-4 gap-3 border-t border-white/25 pt-6">
                 <div className="min-w-0">
@@ -285,7 +284,6 @@ export default function Landing() {
                     Live guests
                   </dt>
                   <dd className="mt-1 flex items-center gap-2 text-lg font-bold tracking-tight text-white">
-                    <LiveGuests avatars={liveGuestsList} />
                     {liveGuestsList.length > 0 ? liveGuestsList.length : "—"}
                   </dd>
                 </div>
@@ -566,38 +564,3 @@ export default function Landing() {
   );
 }
 
-function LiveGuests({
-  avatars,
-}: {
-  avatars: Array<{ name?: string | null; image?: string | null }>;
-}) {
-  const visible = avatars.slice(0, 5);
-  const more = avatars.length > 5;
-
-  return (
-    <div className="flex items-center gap-1.5">
-      {visible.map((guest, index) => (
-        <span
-          key={`${guest.name ?? guest.image ?? "guest"}-${index}`}
-          className="flex size-8 items-center justify-center rounded-full bg-amber-300/20 ring-1 ring-amber-300/40 text-[10px] font-semibold leading-none text-amber-100"
-          aria-label={guest.name ?? "Live guest"}
-        >
-          {guest.image ? (
-            <img
-              src={guest.image}
-              alt={guest.name ?? "Live guest"}
-              className="h-full w-full rounded-full object-cover"
-            />
-          ) : (
-            initials(guest.name ?? "")
-          )}
-        </span>
-      ))}
-      {more && (
-        <span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-white/10 text-[10px] font-semibold text-white/70">
-          +
-        </span>
-      )}
-    </div>
-  );
-}
