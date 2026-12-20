@@ -38,7 +38,6 @@ export function HeroTourSlideshow() {
   const tours = useQuery(api.tours.list);
 
   const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(false);
   const [embla, setEmbla] = useState<CarouselApi | null>(null);
 
@@ -84,19 +83,28 @@ export function HeroTourSlideshow() {
     return () => query.removeEventListener("change", sync);
   }, []);
 
+  // Autoplay must not depend on the pointer. On desktop the photo sits under
+  // the mouse most of the time, and pausing on hover made the slideshow look
+  // frozen. With "reduce motion" on, the photo still changes, but it jumps
+  // instead of sliding.
   useEffect(() => {
-    if (!embla || paused || reduceMotion || slideCount < 2) return;
-    const timer = window.setInterval(() => embla.scrollNext(), 5200);
+    if (!embla || slideCount < 2) return;
+    const timer = window.setInterval(() => {
+      if (reduceMotion) {
+        const next = (embla.selectedScrollSnap() + 1) % slideCount;
+        embla.scrollTo(next, true);
+      } else {
+        embla.scrollNext();
+      }
+    }, 5200);
     return () => window.clearInterval(timer);
-  }, [embla, paused, reduceMotion, slideCount]);
+  }, [embla, reduceMotion, slideCount]);
 
   if (slideCount === 0) return null;
 
   return (
     <div
       className="relative w-full max-w-full min-w-0 overflow-hidden rounded-[1.75rem] border border-white/70 bg-white shadow-[0_1px_2px_rgba(10,45,75,0.06),0_36px_70px_-34px_rgba(10,60,100,0.45)]"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
     >
       <Carousel
         setApi={setEmbla}
