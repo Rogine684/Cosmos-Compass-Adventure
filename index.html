@@ -3,15 +3,353 @@
 
 <head>
   <meta charset="UTF-8" />
-  <link rel="icon" type="image/svg+xml" href="/logo.svg" />
-  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <!-- The browser tab, home-screen and notification icons are generated from
+       the logo the owner uploaded in the admin portal, so they always match the
+       logo on the website itself. ?v=2 busts the old icon caches. -->
+  <link
+    rel="icon"
+    type="image/png"
+    sizes="64x64"
+    href="/icons/favicon-64.png?v=2"
+  />
+  <link
+    rel="icon"
+    type="image/png"
+    sizes="32x32"
+    href="/icons/favicon-32.png?v=2"
+  />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2" />
   <meta name="theme-color" content="#8b0f20" />
-  <meta name="apple-mobile-web-app-title" content="Cosmos Compass" />
+  <!-- The iPhone reads these three, not just the manifest, to open the icon
+       without Safari around it and with a readable status bar. -->
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta
+    name="apple-mobile-web-app-status-bar-style"
+    content="default"
+  />
+  <meta
+    name="apple-mobile-web-app-title"
+    content="Cosmos Compass Adventure Philippines"
+  />
   <link rel="manifest" href="/manifest.webmanifest" />
+  <!-- Preview and local addresses must never become an installed app: they stop
+       answering when the preview ends, and the phone is left with a
+       "Site unavailable" icon. Without the manifest the browser offers no
+       install here, and the page hides its install buttons too
+       (see src/lib/install-prompt.ts). -->
+  <script>
+    (function () {
+      var host = location.hostname.toLowerCase();
+      var throwaway =
+        host === "localhost" ||
+        host === "127.0.0.1" ||
+        host === "0.0.0.0" ||
+        host.slice(-11) === ".agent37.app" ||
+        host.slice(-6) === ".local" ||
+        host.slice(0, 3) === "pv-" ||
+        host.indexOf("-preview.") !== -1;
+      if (!throwaway) return;
+      var link = document.querySelector('link[rel="manifest"]');
+      if (link && link.parentNode) link.parentNode.removeChild(link);
+    })();
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://images.unsplash.com" />
+  <!-- Launch screen. The styles are inlined on purpose: the browser applies
+       them with the first paint, so the designed screen never flashes a plain
+       white page first. React takes this same node over (see
+       src/components/launch-splash.tsx) and fades it out when the app is ready. -->
+  <link rel="preload" as="image" href="/brand/splash-beach.webp" fetchpriority="high" />
+  <link rel="preload" as="image" href="/brand/logo-mark.png" fetchpriority="high" />
+  <style>
+    /* Beach photo behind the logo, the tagline on faded white clouds and a
+       compass-coloured loading line. */
+    html {
+      background-color: #bfe4f2;
+    }
+
+    .boot-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(16px, 3.8vw, 24px);
+      padding: 24px 20px;
+      text-align: center;
+      background-color: #bfe4f2;
+      /* Four layers, top first: soft white fades, the photo, a tiny blurred
+         copy of the photo (it is in the file, so a beach shows on the very
+         first paint while the big photo downloads) and a sky-to-sea gradient
+         in case neither image can load. */
+      background-image:
+        linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.55) 0%,
+          rgba(255, 255, 255, 0) 18%,
+          rgba(255, 255, 255, 0) 84%,
+          rgba(255, 255, 255, 0.4) 100%
+        ),
+        image-set(
+          url("/brand/splash-beach.webp") type("image/webp"),
+          url("/brand/splash-beach.jpg") type("image/jpeg")
+        ),
+        url("data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABMNDhEODBMRDxEVFBMXHTAfHRoaHToqLCMwRT1JR0Q9Q0FMVm1dTFFoUkFDX4JgaHF1e3x7SlyGkIV3j214e3b/2wBDARQVFR0ZHTgfHzh2T0NPdnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnb/wAARCAA7ACADASIAAhEBAxEB/8QAGgAAAwADAQAAAAAAAAAAAAAABAUGAAEDB//EACgQAAEEAQQBAwQDAAAAAAAAAAEAAgMRBAUSITFBFCJRBhMjYXFykf/EABkBAAIDAQAAAAAAAAAAAAAAAAABAgMEBf/EAB8RAAICAgIDAQAAAAAAAAAAAAECABEDEhNBISIxUf/aAAwDAQACEQMRAD8AI0DTonwkxPp47/SZCaMyGCcASDgH5SfGnfpmdxww+PlMdSx/vysmjPdchZlsHYdfZIsCJk+KzfuAohBZ0QfHtPXlMjewBxs12hpg0g7ul1goK1+zExozWXjeoia4CnIrHDmY7GP5IFI0Yjq4IpadjPq6VKqgYsO5M7VUCkU9qOafWBoc7Yzim+SqmXHaIHOc/aQD4UJkODZC82Xl3FJZsnrQgiebM9AGbCByXf4tuzoQLt1f1KBZJvaC0Aj9FdCxz2VRCdLI8hnPVcsSabMIGvc4tqgFE+7c0mGQmiHcdlXBgqJzeeUj9LE3KEb3bCT5VWQrDkboQjSYZZMdpmeQRzbRwP5VKyKmAONmuVPaGSIIDZsxgGz2qkAV0qVFTVqIPJF+M7e64U5q+GQCXSEvHPXSrCBSSfUXtx3FvBq0si2IUJ//2Q=="),
+        linear-gradient(
+          180deg,
+          #a8d8ee 0%,
+          #d9f1f6 38%,
+          #8fd8da 56%,
+          #17a3b8 78%,
+          #f2e6cb 100%
+        );
+      background-size:
+        cover,
+        cover,
+        cover,
+        cover;
+      background-position:
+        center,
+        center 42%,
+        center 42%,
+        center;
+      background-repeat: no-repeat;
+    }
+
+    .boot-splash__logo {
+      display: block;
+      width: min(58vw, 228px);
+      height: auto;
+      /* Transparent logo, so the shadow follows the compass shape. */
+      filter: drop-shadow(0 14px 26px rgba(6, 40, 80, 0.4));
+      animation: boot-splash-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    /* The pieces sit above the white veil that the installed app starts with. */
+    .boot-splash__logo,
+    .boot-splash__tagline,
+    .boot-splash__bar {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Only the installed app needs this. Android draws its own launch screen
+       first (white, logo in the middle) and ours comes after, which read as
+       two loads. The veil keeps that first frame white and lifts it away while
+       the logo rises and grows from the place Android left it. In a browser tab
+       the veil stays off, so the beach is still on the very first paint. */
+    .boot-splash__veil {
+      display: none;
+    }
+
+    @media (display-mode: standalone), (display-mode: minimal-ui), (display-mode: fullscreen) {
+      .boot-splash__veil {
+        display: block;
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        background: #ffffff;
+        animation: boot-splash-lift 0.55s ease-out both;
+        pointer-events: none;
+      }
+
+      .boot-splash__logo {
+        animation: boot-splash-rise 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+    }
+
+    .boot-splash__tagline {
+      position: relative;
+      isolation: isolate;
+      margin: 0;
+      padding: 10px 22px;
+      max-width: min(92vw, 420px);
+      font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+      font-size: clamp(10.5px, 3vw, 13px);
+      font-weight: 800;
+      letter-spacing: 0.2em;
+      line-height: 1.7;
+      text-transform: uppercase;
+      color: #14337f;
+      text-shadow: 0 1px 2px rgba(255, 255, 255, 0.9);
+      animation: boot-splash-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+    }
+
+    /* Faded white clouds: soft puffs behind the words instead of a hard white
+       plate, so the tagline floats on mist over the sea. */
+    .boot-splash__tagline::before {
+      content: "";
+      position: absolute;
+      inset: -44px -64px;
+      z-index: -1;
+      border-radius: 50%;
+      background:
+        radial-gradient(
+          40% 46% at 14% 66%,
+          rgba(255, 255, 255, 0.98),
+          rgba(255, 255, 255, 0) 68%
+        ),
+        radial-gradient(
+          34% 40% at 36% 34%,
+          rgba(255, 255, 255, 0.96),
+          rgba(255, 255, 255, 0) 70%
+        ),
+        radial-gradient(
+          30% 38% at 56% 76%,
+          rgba(255, 255, 255, 0.94),
+          rgba(255, 255, 255, 0) 72%
+        ),
+        radial-gradient(
+          38% 44% at 84% 58%,
+          rgba(255, 255, 255, 0.98),
+          rgba(255, 255, 255, 0) 68%
+        ),
+        radial-gradient(
+          70% 42% at 50% 54%,
+          rgba(255, 255, 255, 0.9),
+          rgba(255, 255, 255, 0) 78%
+        );
+      filter: blur(16px);
+      animation: boot-splash-cloud 8s ease-in-out infinite alternate;
+    }
+
+    .boot-splash__dot {
+      padding: 0 0.4em;
+      color: #f7941d;
+    }
+
+    /* Frosted track with a navy → teal → orange comet and an orange tip, the
+       colours of the compass. */
+    .boot-splash__bar {
+      position: relative;
+      overflow: hidden;
+      width: clamp(158px, 56vw, 206px);
+      height: 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.46);
+      box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.9),
+        0 0 20px rgba(255, 255, 255, 0.55),
+        0 12px 24px rgba(9, 48, 92, 0.3),
+        inset 0 1px 2px rgba(8, 42, 84, 0.22);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+
+    /* Two comets, half a cycle apart, so the track always shows movement. */
+    .boot-splash__bar::before,
+    .boot-splash__bar::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 62%;
+      border-radius: 999px;
+      background:
+        radial-gradient(
+          circle 5.5px at calc(100% - 5.5px) 50%,
+          #ffffff 0 26%,
+          #ffd79a 40%,
+          #f7941d 70%,
+          rgba(247, 148, 29, 0) 100%
+        ),
+        linear-gradient(
+          90deg,
+          rgba(26, 60, 150, 0) 0%,
+          rgba(47, 111, 208, 0.85) 22%,
+          #29b4c2 64%,
+          #f7941d 100%
+        );
+      box-shadow:
+        0 0 14px rgba(247, 148, 29, 0.6),
+        0 0 8px rgba(41, 180, 194, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.5);
+      animation: boot-splash-sweep 1.6s cubic-bezier(0.5, 0, 0.5, 1) infinite;
+    }
+
+    .boot-splash__bar::before {
+      animation-delay: -0.8s;
+      opacity: 0.75;
+    }
+
+    .boot-splash--leaving {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.5s ease;
+    }
+
+    @keyframes boot-splash-in {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+
+    /* White launch frame to the designed one: same white, same logo, no jump. */
+    @keyframes boot-splash-lift {
+      from {
+        opacity: 1;
+      }
+      to {
+        opacity: 0;
+      }
+    }
+
+    /* Start where Android put the app icon (screen centre, a little smaller),
+       then rise into the designed position. 31% of the logo height, with the
+       0.84 scale, is the gap between the screen centre and the logo row. */
+    @keyframes boot-splash-rise {
+      from {
+        opacity: 1;
+        transform: translateY(31%) scale(0.84);
+      }
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+
+    @keyframes boot-splash-cloud {
+      from {
+        transform: translateX(-6px) scale(1);
+        opacity: 0.9;
+      }
+      to {
+        transform: translateX(6px) scale(1.04);
+        opacity: 1;
+      }
+    }
+
+    @keyframes boot-splash-sweep {
+      from {
+        transform: translateX(-110%);
+      }
+      to {
+        transform: translateX(240%);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .boot-splash__logo,
+      .boot-splash__tagline,
+      .boot-splash__tagline::before,
+      .boot-splash__bar::before,
+      .boot-splash__bar::after,
+      .boot-splash__veil,
+      .boot-splash__logo {
+        animation: none;
+      }
+    }
+  </style>
   <link
     href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:ital,wght@0,300..800;1,300..800&display=swap"
     rel="stylesheet"
@@ -22,10 +360,61 @@
     content="Book small-group day tours across Cebu with Cosmos Compass Adventure Philippines — Cebu City heritage, Moalboal sardine runs, Badian canyoneering and Oslob whale sharks."
   />
   <title>Cosmos Compass Adventure Philippines — Cebu Day Tours</title>
+
+  <!-- Link previews: the card social apps show when the site is pasted anywhere. -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Cosmos Compass Adventure Philippines" />
+  <meta property="og:title" content="Cosmos Compass Adventure Philippines — Cebu Day Tours" />
+  <meta
+    property="og:description"
+    content="Book small-group day tours across Cebu with Cosmos Compass Adventure Philippines — Cebu City heritage, Moalboal sardine runs, Badian canyoneering and Oslob whale sharks."
+  />
+  <meta property="og:url" content="https://cosmos-compass-adventures-ag1lcy.freebuff.site/" />
+  <meta
+    property="og:image"
+    content="https://cosmos-compass-adventures-ag1lcy.freebuff.site/share/cosmos-compass-share-v2.png"
+  />
+  <meta
+    property="og:image:secure_url"
+    content="https://cosmos-compass-adventures-ag1lcy.freebuff.site/share/cosmos-compass-share-v2.png"
+  />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Cosmos Compass Adventure Philippines logo" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Cosmos Compass Adventure Philippines — Cebu Day Tours" />
+  <meta
+    name="twitter:description"
+    content="Book small-group day tours across Cebu with Cosmos Compass Adventure Philippines — Cebu City heritage, Moalboal sardine runs, Badian canyoneering and Oslob whale sharks."
+  />
+  <meta
+    name="twitter:image"
+    content="https://cosmos-compass-adventures-ag1lcy.freebuff.site/share/cosmos-compass-share-v2.png"
+  />
+  <meta name="twitter:image:alt" content="Cosmos Compass Adventure Philippines logo" />
 </head>
 
 
 <body>
+  <!-- The launch screen, on screen from the first paint. It sits outside #root
+       so React never replaces it; src/components/launch-splash.tsx only fades
+       this one node out when the app is ready. -->
+  <div id="boot-splash" class="boot-splash" aria-hidden="true">
+    <span class="boot-splash__veil"></span>
+    <img
+      src="/brand/logo-mark.png"
+      alt=""
+      width="228"
+      height="190"
+      fetchpriority="high"
+      class="boot-splash__logo"
+    />
+    <p class="boot-splash__tagline">
+      Explore<span class="boot-splash__dot">·</span>Discover<span class="boot-splash__dot">·</span>Create Memories.
+    </p>
+    <span class="boot-splash__bar"></span>
+  </div>
   <div id="root"></div>
   <script type="module" src="/src/main.tsx"></script>
 </body>

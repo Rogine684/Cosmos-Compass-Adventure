@@ -56,6 +56,11 @@ export const list = query({
         return {
           area,
           title: row?.title?.trim() || defaultTourTitle(area),
+          // The homepage cover photo and the short description belong to the
+          // category card itself. They are saved on this row and are never
+          // read from, or written to, an individual tour.
+          coverPhoto: row?.coverPhoto?.trim() || "",
+          description: row?.description?.trim() || "",
           sortOrder: row?.sortOrder ?? index,
           tourCount: counts.get(area) ?? 0,
         };
@@ -92,6 +97,56 @@ export const rename = mutation({
     }
 
     return { area, title: next };
+  },
+});
+
+/**
+ * Admin: save the homepage cover photo and the description of one category.
+ * Only the category card on the guest homepage reads the cover photo; the
+ * individual tour offers inside the category keep their own photos and are
+ * never touched here. An empty cover photo clears it back to the fallback.
+ */
+export const updateDetails = mutation({
+  args: {
+    area: v.string(),
+    coverPhoto: v.optional(v.string()),
+    description: v.optional(v.string()),
+  },
+  handler: async (ctx, { area, coverPhoto, description }) => {
+    await requireAdmin(ctx);
+    const now = Date.now();
+    const trimmedDescription = description
+      ?.replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 400);
+
+    const patch: {
+      updatedAt: number;
+      coverPhoto?: string;
+      description?: string;
+    } = { updatedAt: now };
+    if (coverPhoto !== undefined) patch.coverPhoto = coverPhoto.trim();
+    if (description !== undefined) {
+      patch.description = trimmedDescription || "";
+    }
+
+    const existing = await ctx.db
+      .query("tourTitles")
+      .withIndex("by_area", (q) => q.eq("area", area))
+      .first();
+
+    if (existing) {
+      await ctx.db.patch(existing._id, patch);
+    } else {
+      await ctx.db.insert("tourTitles", {
+        area,
+        title: defaultTourTitle(area),
+        sortOrder: fallbackOrder(area),
+        ...patch,
+      });
+    }
+
+    return { area };
   },
 });
 

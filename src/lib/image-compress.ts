@@ -1,7 +1,10 @@
 /**
  * Shrinks a photo before it is uploaded so pages download far fewer bytes.
- * Photos are resized to fit `maxSize` and re-encoded; small files, GIFs and
- * SVGs are returned untouched so animation/vector quality is never lost.
+ * Photos are resized to fit `maxSize` and re-encoded as WebP, which is roughly
+ * ten times smaller than the PNG the camera or a screenshot produces. That
+ * keeps the backend's monthly data egress low — that limit is what paused the
+ * live site in December 2026. Small files, GIFs and SVGs are returned untouched
+ * so animation/vector quality is never lost.
  */
 export async function compressImage(
   file: File,
@@ -10,7 +13,7 @@ export async function compressImage(
   const compressible = /^image\/(jpeg|jpg|png|webp)$/i.test(file.type);
   if (!compressible) return file;
   // Already light enough — leave it exactly as the admin supplied it.
-  if (file.size < 400 * 1024) return file;
+  if (file.size < 150 * 1024) return file;
 
   try {
     const image = await loadImage(file);
@@ -25,18 +28,32 @@ export async function compressImage(
     if (!ctx) return file;
     ctx.drawImage(image, 0, 0, width, height);
 
-    const type = file.type === "image/png" ? "image/png" : "image/jpeg";
-    const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, type, type === "image/png" ? undefined : quality),
-    );
+    // WebP keeps transparency and is far smaller than PNG for photos.
+    let blob = await toBlob(canvas, "image/webp", quality);
+    let type = "image/webp";
+
+    // Very old browsers cannot encode WebP: fall back to JPEG.
+    if (!blob || blob.type !== "image/webp") {
+      blob = await toBlob(canvas, "image/jpeg", quality);
+      type = "image/jpeg";
+    }
     if (!blob || blob.size >= file.size) return file;
 
-    const name = file.name.replace(/\.(jpe?g|png|webp)$/i, type === "image/png" ? ".png" : ".jpg");
+    const extension = type === "image/webp" ? ".webp" : ".jpg";
+    const name = file.name.replace(/\.(jpe?g|png|webp)$/i, extension);
     return new File([blob], name, { type });
   } catch {
     // Any decode/canvas failure: fall back to the original file.
     return file;
   }
+}
+
+function toBlob(
+  canvas: HTMLCanvasElement,
+  type: string,
+  quality: number,
+): Promise<Blob | null> {
+  return new Promise((resolve) => canvas.toBlob(resolve, type, quality));
 }
 
 function loadImage(file: File): Promise<HTMLImageElement> {

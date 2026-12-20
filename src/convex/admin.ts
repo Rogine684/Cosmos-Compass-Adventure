@@ -4,7 +4,10 @@ import { ConvexError, v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { notifyGuest } from "./notify";
 import { getTour } from "./tours";
-import { flatPriceGuestLimit, isFlatPriceOffer } from "./tourCatalog";
+import {
+  isFlatPriceOffer,
+  MAX_GUESTS_PER_BOOKING,
+} from "./tourCatalog";
 
 const ADMIN_EMAIL = "cosmoscompassadventure@gmail.com";
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -238,20 +241,20 @@ export const setBookingStatus = mutation({
     if (previousStatus !== status) {
       const copy = {
         pending: {
-          title: `Booking ${booking.reference} is pending review`,
-          body: `We are reviewing your ${booking.tourName} booking for ${booking.date} at ${booking.slot}. We will confirm it shortly.`,
+          title: `Booking ${booking.reference} is with our team`,
+          body: `We have your ${booking.tourName} reservation for ${booking.date} at ${booking.slot}. Our team will confirm it shortly — thank you for choosing Cosmos Compass Adventure Philippines.`,
         },
         confirmed: {
-          title: `Booking ${booking.reference} confirmed`,
-          body: `${booking.tourName} is confirmed for ${booking.date} at ${booking.slot}. Keep reference ${booking.reference} handy — see you soon!`,
+          title: `Booking confirmed ✅ ${booking.tourName}`,
+          body: `Wonderful news — your ${booking.tourName} on ${booking.date} at ${booking.slot} is confirmed. Reference ${booking.reference}. We will send a reminder the afternoon before your trip. We cannot wait to explore with you!`,
         },
         complete: {
-          title: `Booking ${booking.reference} completed`,
-          body: `Thank you for joining ${booking.tourName} on ${booking.date}. We would love to hear how it went — leave a review in My Bookings.`,
+          title: `Thank you for exploring ${booking.tourName} with us 🌴`,
+          body: `We hope ${booking.date} was everything you hoped for. Leave a review in My Bookings and help the next traveller find their adventure — it means a lot to our team.`,
         },
         cancelled: {
-          title: `Booking ${booking.reference} cancelled`,
-          body: `Your ${booking.tourName} booking for ${booking.date} at ${booking.slot} was cancelled. Message us in Customer Support if you would like to rebook.`,
+          title: `Booking cancelled · ${booking.tourName}`,
+          body: `We are sorry to let you know your ${booking.date} trip at ${booking.slot} (${booking.reference}) has been cancelled. Message us in Customer Support and we will happily help you find another date.`,
         },
       }[status];
 
@@ -261,7 +264,9 @@ export const setBookingStatus = mutation({
         title: copy.title,
         body: copy.body,
         link: status === "cancelled" ? "/profile/chat" : "/profile/bookings",
-        tag: `booking-${bookingId}`,
+        // Each update lands as its own alert, so a confirmation never hides
+        // behind (or replaces) the "booking received" message.
+        tag: `guest-booking-${status}-${bookingId}`,
       });
     }
 
@@ -346,6 +351,9 @@ export const updateBooking = mutation({
     pickup: v.optional(v.string()),
     dropoff: v.optional(v.string()),
     notes: v.optional(v.string()),
+    // Staff can set the final total by hand, e.g. to give the guest a special
+    // discount. When it is left out, the total follows the tour price as before.
+    total: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
     await requireAdmin(ctx);
@@ -365,31 +373,39 @@ export const updateBooking = mutation({
       throw new ConvexError("Please enter at least one traveller.");
     }
 
-    // A flat-price offer covers the group its capacity allows. A booking may
-    // already sit above that capacity (it was booked before the rule, or the
-    // capacity was lowered later): staff must still be able to fix its details
-    // and bring the count down, they just can't grow it further.
+    // Staff can set any group size the guest asked for, even above a flat-price
+    // offer's capacity: extra travellers need extra transport, and the desk
+    // arranges that with the guest. The only cap is the same 999 the guest form
+    // uses for one booking.
+    if (args.guests > MAX_GUESTS_PER_BOOKING) {
+      throw new ConvexError(
+        `One booking holds up to ${MAX_GUESTS_PER_BOOKING} travellers. Make a second booking for a bigger group.`,
+      );
+    }
     const tour = await getTour(ctx, booking.tourSlug);
     const priceIsFlat = isFlatPriceOffer(tour ?? { slug: booking.tourSlug });
-    if (priceIsFlat) {
-      const maxGuests = flatPriceGuestLimit(tour);
-      if (args.guests > maxGuests && args.guests > booking.guests) {
-        throw new ConvexError(
-          booking.guests > maxGuests
-            ? `This booking already has ${booking.guests} travellers, above the ${maxGuests} that one price covers. You can lower it or keep it, but not raise it — arrange extra transport for the bigger group.`
-            : `${booking.tourName} is one price for up to ${maxGuests} travellers. For a bigger group, arrange extra transport rather than raising the count here.`,
-        );
-      }
-    }
 
     // Keep the rate the guest booked at. A tour sold at one price per booking
-    // (Cebu City Tour, private transport, combo package) keeps that one total,
-    // while every other tour follows the new group size.
-    const total = priceIsFlat
-      ? booking.total
-      : booking.guests > 0
-        ? Math.round((booking.total / booking.guests) * args.guests)
-        : booking.total;
+    // (private transport and any Private Transportation offer) keeps that one
+    // total, while every per-traveller tour follows the new group size.
+    let total: number;
+    if (args.total !== undefined) {
+      if (!Number.isFinite(args.total) || args.total < 0) {
+        throw new ConvexError("Enter a total amount of ₱0 or more.");
+      }
+      if (args.total > 10_000_000) {
+        throw new ConvexError(
+          "That total is too large. Enter an amount below ₱10,000,000.",
+        );
+      }
+      total = Math.round(args.total);
+    } else {
+      total = priceIsFlat
+        ? booking.total
+        : booking.guests > 0
+          ? Math.round((booking.total / booking.guests) * args.guests)
+          : booking.total;
+    }
 
     await ctx.db.patch(args.bookingId, {
       date: args.date,

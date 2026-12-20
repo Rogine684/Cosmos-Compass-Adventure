@@ -13,8 +13,12 @@ import {
 import { AdventurerReviews } from "@/components/adventurer-reviews";
 import { HeroTourSlideshow } from "@/components/hero-tour-slideshow";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
-import { TourOfferCard } from "@/components/tour-offer-card";
-import { TourTitlePanel } from "@/components/tour-title-panel";
+import {
+  HomeTourSearch,
+  TourCategoryCard,
+  TourCategorySkeleton,
+  type TourCategorySummary,
+} from "@/components/tour-categories";
 import { Button } from "@/components/ui/button";
 import {
   Accordion,
@@ -24,7 +28,6 @@ import {
 } from "@/components/ui/accordion";
 import { api } from "@/convex/_generated/api";
 import {
-  TOURS,
   TOUR_AREA_ORDER,
   defaultTourTitle,
   tourAreaSlug,
@@ -44,7 +47,6 @@ import {
   Wallet,
 } from "lucide-react";
 import { contactChannels } from "@/lib/contact";
-import { initials } from "@/lib/format";
 import { Link } from "react-router";
 
 const TRUST = [
@@ -84,7 +86,7 @@ export default function Landing() {
   const titleSections = useSafeQuery(api.tourTitles.list);
   const liveGuests = useSafeQuery(api.siteContent.liveGuests);
   // Guests only see tours the admin has switched on with the eye icon.
-  const tours = (liveTours ?? TOURS).filter((tour) => tour.visible);
+  const tours = (liveTours ?? []).filter((tour) => tour.visible);
   // Every tour is grouped by the area it belongs to, in the fixed page order
   // (Cebu City, Moalboal, Badian, Oslob, Bohol, Siquijor, Negros, Combo,
   // Private Transportation). The first tour of an area carries its numbered
@@ -125,6 +127,34 @@ export default function Landing() {
       lead: offers[0],
       offers,
     }));
+
+  // The homepage shows one card per tour category instead of every single
+  // offer. The title, order and cover photo come from the admin Tour Title
+  // settings; only categories with at least one published tour appear. Until a
+  // cover photo is uploaded, the first published tour's own photo stands in —
+  // it is only ever shown on this card.
+  const categories: TourCategorySummary[] =
+    titleSections && titleSections.length > 0
+      ? titleSections
+          .filter((section) => section.tourCount > 0)
+          .map((section) => ({
+            area: section.area,
+            title: section.title,
+            description: section.description,
+            coverPhoto: section.coverPhoto,
+            tourCount: section.tourCount,
+          }))
+      : tourGroups.map((group) => ({
+          area: group.area,
+          title: group.title,
+          tourCount: group.offers.length,
+        }));
+
+  // Nothing photo-bearing is drawn until the live catalogue answers: the
+  // bundled fallback still carries the original stock photos, and flashing
+  // them on a slow connection made guests think the old tours were back.
+  const catalogueReady =
+    liveTours !== undefined && titleSections !== undefined;
 
   const liveGuestsList = liveGuests?.liveGuests ?? [];
 
@@ -175,12 +205,21 @@ export default function Landing() {
             className="christmas-float pointer-events-none absolute right-2 bottom-4 hidden opacity-95 sm:block"
           />
           <Snowfall contained count={38} />
-          <div className="pointer-events-auto relative mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-10 px-5 pt-16 pb-12 sm:px-8 sm:pt-20 sm:pb-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-14 lg:pt-24 lg:pb-20">
-            <div className="min-w-0">
-              <FestivePill className="mb-3">
+          {/* On a phone the hero is one column, so the greeting pill and the
+              photo slideshow are pulled above the headline with a negative
+              order: guests see the photos right under the greeting. The
+              wrapper is `contents` below `lg`, which puts pill and slideshow
+              in the hero grid itself, and back to a normal block on desktop,
+              where the slideshow keeps its place in the right column. */}
+          <div className="pointer-events-auto relative mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-6 px-5 pt-8 pb-12 sm:px-8 sm:pt-20 sm:pb-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-14 lg:pt-24 lg:pb-20">
+            <div className="contents min-w-0 lg:block">
+              <FestivePill className="order-[-2] mb-3 w-fit lg:order-none">
                 Merry Christmas · Season of Cebu adventures
               </FestivePill>
-              <p className="inline-flex items-center gap-2 rounded-full border border-sky-200/80 bg-white/80 px-3 py-1 text-[10.5px] font-semibold tracking-[0.16em] text-primary uppercase shadow-sm">
+              {/* `w-fit` keeps the chip narrow: below `lg` the hero children are
+                  grid items, and a grid item stretches to the full row by
+                  default. */}
+              <p className="inline-flex w-fit items-center gap-2 rounded-full border border-sky-200/80 bg-white/80 px-3 py-1 text-[10.5px] font-semibold tracking-[0.16em] text-primary uppercase shadow-sm">
                 <MapPin className="size-3.5 -ml-0.5" />
                 Cebu · Philippines
               </p>
@@ -193,26 +232,26 @@ export default function Landing() {
                 {site.heroSubline}
               </p>
 
-              <div className="mt-7 flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:items-center">
+              {/* The old "Scroll down" arrow was easy to miss. The line sits
+                  above the button, so both are on the first screen, and the
+                  button now carries the same down arrow. */}
+              {/* On a phone the screen is short, so the button itself carries
+                  the scroll cue; the sentence is shown where there is room. */}
+              <p className="mt-6 hidden text-[12.5px] font-medium text-rose-50/90 lg:block">
+                Scroll down to see every tour we offer.
+              </p>
+
+              <div className="mt-7 flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:items-center lg:mt-3">
                 <Button
                   asChild
                   className="h-12 w-full gap-2 rounded-full px-6 text-[13.5px] shadow-lg shadow-sky-900/15 sm:w-auto"
                 >
-                  <a href="#tours">Browse Tour Offer</a>
+                  <a href="#tours">
+                    Browse Tour Offers
+                    <ArrowDown className="size-4" aria-hidden="true" />
+                  </a>
                 </Button>
               </div>
-
-              <a
-                href="#tours"
-                className="mx-auto mt-6 flex w-fit flex-col items-center gap-1.5 text-[11px] font-semibold tracking-[0.16em] text-rose-100/90 uppercase transition-colors hover:text-white"
-                aria-label="Scroll down to the tour offers"
-              >
-                <span>Scroll down</span>
-                <ArrowDown
-                  className="size-4 animate-bounce"
-                  aria-hidden="true"
-                />
-              </a>
 
               <dl className="mt-9 grid max-w-lg grid-cols-4 gap-3 border-t border-white/25 pt-6">
                 <div className="min-w-0">
@@ -245,14 +284,13 @@ export default function Landing() {
                     Live guests
                   </dt>
                   <dd className="mt-1 flex items-center gap-2 text-lg font-bold tracking-tight text-white">
-                    <LiveGuests avatars={liveGuestsList} />
                     {liveGuestsList.length > 0 ? liveGuestsList.length : "—"}
                   </dd>
                 </div>
               </dl>
             </div>
 
-            <div className="min-w-0">
+            <div className="order-[-1] min-w-0 lg:order-none">
               <HeroTourSlideshow />
             </div>
           </div>
@@ -304,29 +342,28 @@ export default function Landing() {
               </div>
             </div>
 
-            {tours.length === 0 ? (
+            {!catalogueReady ? (
+              <TourCategorySkeleton />
+            ) : (
+              <>
+                <HomeTourSearch categories={categories} tours={tours} />
+
+                {categories.length === 0 ? (
               <p className="mt-8 rounded-2xl border border-sky-100 bg-white p-6 text-center text-[13px] text-slate-600">
                 No tours are published right now. Message Customer Support and
                 the team will send you the latest routes.
               </p>
             ) : (
-              <div className="mt-8 grid grid-cols-1 gap-8">
-                {tourGroups.map((group, index) => (
-                  <div
-                    key={group.lead?.slug ?? group.offers[0].slug}
-                    className="space-y-3"
-                  >
-                    <TourTitlePanel
-                      tour={group.lead}
-                      title={group.title}
-                      index={index}
-                    />
-                    {group.offers.map((tour) => (
-                      <TourOfferCard key={tour.slug} tour={tour} />
-                    ))}
-                  </div>
+              <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {categories.map((category) => (
+                  <TourCategoryCard
+                    key={category.area}
+                    category={category}
+                  />
                 ))}
               </div>
+                )}
+              </>
             )}
           </div>
         </section>
@@ -383,7 +420,9 @@ export default function Landing() {
           <Sparkles count={14} />
           <Snowfall contained count={18} />
           <div className="relative mx-auto flex w-full max-w-7xl flex-col items-center gap-4 px-5 py-10 text-center sm:px-8 sm:py-12">
-            <FestivePill>Merry Christmas from Cosmos Compass</FestivePill>
+            <FestivePill>
+              Merry Christmas from Cosmos Compass Adventure Philippines
+            </FestivePill>
             <p className="max-w-2xl text-balance text-[14px] leading-7 text-rose-100/90">
               Give the gift of an island day. Every tour below can be booked as
               a holiday surprise for someone you love — pickup, guide and lunch
@@ -525,38 +564,3 @@ export default function Landing() {
   );
 }
 
-function LiveGuests({
-  avatars,
-}: {
-  avatars: Array<{ name?: string | null; image?: string | null }>;
-}) {
-  const visible = avatars.slice(0, 5);
-  const more = avatars.length > 5;
-
-  return (
-    <div className="flex items-center gap-1.5">
-      {visible.map((guest, index) => (
-        <span
-          key={`${guest.name ?? guest.image ?? "guest"}-${index}`}
-          className="flex size-8 items-center justify-center rounded-full bg-amber-300/20 ring-1 ring-amber-300/40 text-[10px] font-semibold leading-none text-amber-100"
-          aria-label={guest.name ?? "Live guest"}
-        >
-          {guest.image ? (
-            <img
-              src={guest.image}
-              alt={guest.name ?? "Live guest"}
-              className="h-full w-full rounded-full object-cover"
-            />
-          ) : (
-            initials(guest.name ?? "")
-          )}
-        </span>
-      ))}
-      {more && (
-        <span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-white/10 text-[10px] font-semibold text-white/70">
-          +
-        </span>
-      )}
-    </div>
-  );
-}

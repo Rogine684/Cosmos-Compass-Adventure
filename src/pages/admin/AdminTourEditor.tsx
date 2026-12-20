@@ -37,7 +37,7 @@ import {
 
 export default function AdminTourEditor() {
   const { slug = "" } = useParams();
-  const tour = useQuery(api.tours.get, slug ? { slug } : "skip");
+  const tour = useQuery(api.tours.adminGet, slug ? { slug } : "skip");
 
   if (tour === undefined) {
     return (
@@ -294,7 +294,7 @@ function TourForm({ tour }: { tour: Tour }) {
     }
     const capacityRaw = parseInt(formCapacity, 10);
     const capacity =
-      Number.isInteger(capacityRaw) && capacityRaw >= 1 && capacityRaw <= 60
+      Number.isInteger(capacityRaw) && capacityRaw >= 1 && capacityRaw <= 999
         ? capacityRaw
         : tour.capacity;
 

@@ -3,7 +3,9 @@ import { Toaster } from "@/components/ui/sonner";
 import { RequireAuth } from "@/components/RequireAuth";
 import { SiteIcons } from "@/components/site-icons";
 import { AppBadgeSync } from "@/components/app-badge-sync";
+import { NotificationPrompt } from "@/components/notification-prompt";
 import { AdminSessionRedirect } from "@/components/admin-session-redirect";
+import { LaunchSplash } from "@/components/launch-splash";
 import { VlyToolbar } from "../vly-toolbar-readonly.tsx";
 import { ConvexAuthProvider } from "@convex-dev/auth/react";
 import { ConvexReactClient } from "convex/react";
@@ -17,12 +19,17 @@ import {
   useLocation,
 } from "react-router";
 import { jumpToTop } from "@/lib/scroll";
+// Capture the browser's install offer as early as possible, so the QR landing
+// page at /install can turn it into a one-tap install.
+import "@/lib/install-prompt";
 import "./index.css";
 
 const Landing = lazy(() => import("./pages/Landing"));
 const TourDetail = lazy(() => import("./pages/TourDetail"));
+const ToursCategory = lazy(() => import("./pages/ToursCategory"));
 const AuthPage = lazy(() => import("./pages/Auth"));
 const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
+const Install = lazy(() => import("./pages/Install"));
 const Book = lazy(() => import("./pages/Book"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const GuestProfile = lazy(() => import("./pages/GuestProfile"));
@@ -66,6 +73,8 @@ const AdminContent = lazy(() => import("./pages/admin/AdminContent"));
 const LegalTerms = lazy(() => import("./pages/LegalTerms"));
 const LegalPrivacy = lazy(() => import("./pages/LegalPrivacy"));
 const LegalRefund = lazy(() => import("./pages/LegalRefund"));
+const LegalGuestPolicy = lazy(() => import("./pages/LegalGuestPolicy"));
+const LegalIncident = lazy(() => import("./pages/LegalIncident"));
 const AdminLogo = lazy(() => import("./pages/admin/AdminLogo"));
 const AdminSlideshow = lazy(() => import("./pages/admin/AdminSlideshow"));
 const AdminSettings = lazy(() => import("./pages/admin/AdminSettings"));
@@ -170,8 +179,7 @@ class RootErrorBoundary extends React.Component<
 const CONVEX_URL = import.meta.env.VITE_CONVEX_URL as string;
 const convex = new ConvexReactClient(CONVEX_URL);
 
-// Uploaded tour/slideshow photos are served from the Convex deployment, so warm
-// up that connection while React boots instead of on the first image request.
+// Warm the Convex origin so the first live queries can reuse one connection.
 if (typeof document !== "undefined" && CONVEX_URL) {
   try {
     const link = document.createElement("link");
@@ -261,14 +269,40 @@ createRoot(document.getElementById("root")!).render(
           <ScrollToTop />
           <RouteSyncer />
           <AppBadgeSync />
+          <NotificationPrompt />
           <AdminSessionRedirect />
+          <LaunchSplash />
           <Suspense fallback={<RouteLoading />}>
             <Routes>
               <Route path="/" element={<Landing />} />
-              <Route path="/tours/:slug" element={<TourDetail />} />
+              {/* The destination behind a homepage category card. It lists the
+                  published tour offers of that one category. */}
+              <Route path="/tours/category/:area" element={<ToursCategory />} />
+              {/* Printed cards and old posts point at /tours and /contact. Send
+                  them to the right part of the home page, not its top. */}
+              <Route path="/tours" element={<Navigate to="/#tours" replace />} />
+              <Route path="/contact" element={<Navigate to="/#contact" replace />} />
+              {/* Full tour information is for signed-in guests. A visitor who
+                  opens one of these directly is sent to the existing sign-in /
+                  registration portal and brought straight back to it. */}
+              <Route
+                path="/tours/:slug"
+                element={
+                  <RequireAuth
+                    redirectImmediately
+                    title="Sign in to see tour details"
+                    description="Prices, the full itinerary and booking open once you sign in."
+                  >
+                    <TourDetail />
+                  </RequireAuth>
+                }
+              />
                             <Route path="/auth" element={<AuthPage redirectAfterAuth="/profile/*" />} />
               <Route path="/admin/login" element={<AuthPage redirectAfterAuth="/admin" />} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
+              {/* The destination of the guest install QR code: the pitch plus a
+                  real one-tap install. */}
+              <Route path="/install" element={<Install />} />
               <Route
                 path="/profile"
                 element={
@@ -308,17 +342,11 @@ createRoot(document.getElementById("root")!).render(
                   </RequireAuth>
                 }
               />
-              <Route
-                path="/admin"
-                element={
-                  <RequireAuth
-                    title="Sign in to open the admin portal"
-                    description="The operations console is reserved for the account administrator."
-                  >
-                    <Admin />
-                  </RequireAuth>
-                }
-              >
+              {/* The portal guards itself: the owner sees the console, a
+                  signed-out visitor is sent to /admin/login, and a guest is
+                  quietly returned to their profile. No admin wording is ever
+                  shown to a guest. */}
+              <Route path="/admin" element={<Admin />}>
                 <Route index element={<AdminDashboard />} />
                 <Route path="bookings" element={<AdminBookings />} />
                 <Route path="upcoming-trips" element={<AdminUpcomingTrips />} />
@@ -352,6 +380,14 @@ createRoot(document.getElementById("root")!).render(
               <Route
                 path="/legal/refund"
                 element={<LegalRefund />}
+              />
+              <Route
+                path="/legal/guest"
+                element={<LegalGuestPolicy />}
+              />
+              <Route
+                path="/legal/incident"
+                element={<LegalIncident />}
               />
               {/* Unknown paths go straight to the homepage instead of a
                   separate welcome/not-found screen. */}

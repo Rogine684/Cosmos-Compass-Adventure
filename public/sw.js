@@ -1,4 +1,4 @@
-/* Cosmos Compass Adventures — notification service worker.
+/* Cosmos Compass Adventure Philippines — notification service worker.
    Shows web-push alerts in the phone's notification bar and focuses the app
    when the guest or admin taps one. */
 
@@ -12,7 +12,7 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("push", (event) => {
   let payload = {
-    title: "Cosmos Compass Adventures",
+    title: "Cosmos Compass Adventure Philippines",
     body: "You have a new update.",
     link: "/profile/notifications",
     tag: "cosmos-compass",
@@ -27,8 +27,8 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(payload.title, {
       body: payload.body,
-      icon: "/icons/icon-192.png",
-      badge: "/icons/icon-192.png",
+      icon: "/icons/icon-192.png?v=2",
+      badge: "/icons/icon-192.png?v=2",
       tag: payload.tag,
       renotify: true,
       data: { link: payload.link },

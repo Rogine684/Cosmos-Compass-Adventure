@@ -312,7 +312,9 @@ function Pine({ x, scale }: { x: number; scale: number }) {
 /** A cluster of decorated 3D trees, for hero corners and greeting bands. */
 export function ChristmasTrees({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 260 132" className={className} aria-hidden="true">
+    // The top of the viewBox sits above the trees so the star on the tallest
+    // spruce is never clipped by the frame.
+    <svg viewBox="0 -18 260 150" className={className} aria-hidden="true">
       <ellipse
         cx="130"
         cy="124"

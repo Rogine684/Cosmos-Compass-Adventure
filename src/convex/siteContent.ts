@@ -79,6 +79,19 @@ export const get = query({
       faqTitle: record.faqTitle,
       faqCopy: record.faqCopy,
       faqs: record.faqs,
+      legalEffectiveDate: record.legalEffectiveDate,
+      legalEyebrow: record.legalEyebrow,
+      legalTitle: record.legalTitle,
+      legalTermsTitle: record.legalTermsTitle,
+      legalTermsBody: record.legalTermsBody,
+      legalPrivacyTitle: record.legalPrivacyTitle,
+      legalPrivacyBody: record.legalPrivacyBody,
+      legalRefundTitle: record.legalRefundTitle,
+      legalRefundBody: record.legalRefundBody,
+      legalGuestTitle: record.legalGuestTitle,
+      legalGuestBody: record.legalGuestBody,
+      legalIncidentTitle: record.legalIncidentTitle,
+      legalIncidentBody: record.legalIncidentBody,
     };
 
     const merged: Partial<SiteSettings> = {
@@ -154,6 +167,10 @@ export const update = mutation({
     legalPrivacyBody: v.optional(v.string()),
     legalRefundTitle: v.optional(v.string()),
     legalRefundBody: v.optional(v.string()),
+    legalGuestTitle: v.optional(v.string()),
+    legalGuestBody: v.optional(v.string()),
+    legalIncidentTitle: v.optional(v.string()),
+    legalIncidentBody: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     await requireAdmin(ctx);

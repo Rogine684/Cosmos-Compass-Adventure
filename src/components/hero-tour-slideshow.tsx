@@ -2,7 +2,6 @@ import { useSite } from "@/hooks/use-site";
 import { useQuery } from "convex/react";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/convex/_generated/api";
-import { TOURS } from "@/convex/tourCatalog";
 import type { Tour } from "@/convex/tourCatalog";
 import {
   Carousel,
@@ -13,7 +12,7 @@ import {
 
 function tourPhotos(tours: readonly Tour[] | null | undefined): string[] {
   const out: string[] = [];
-  for (const tour of tours ?? TOURS) {
+  for (const tour of tours ?? []) {
     if (
       typeof tour !== "object" ||
       tour === null ||
@@ -39,7 +38,6 @@ export function HeroTourSlideshow() {
   const tours = useQuery(api.tours.list);
 
   const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(false);
   const [embla, setEmbla] = useState<CarouselApi | null>(null);
 
@@ -85,19 +83,28 @@ export function HeroTourSlideshow() {
     return () => query.removeEventListener("change", sync);
   }, []);
 
+  // Autoplay must not depend on the pointer. On desktop the photo sits under
+  // the mouse most of the time, and pausing on hover made the slideshow look
+  // frozen. With "reduce motion" on, the photo still changes, but it jumps
+  // instead of sliding.
   useEffect(() => {
-    if (!embla || paused || reduceMotion || slideCount < 2) return;
-    const timer = window.setInterval(() => embla.scrollNext(), 5200);
+    if (!embla || slideCount < 2) return;
+    const timer = window.setInterval(() => {
+      if (reduceMotion) {
+        const next = (embla.selectedScrollSnap() + 1) % slideCount;
+        embla.scrollTo(next, true);
+      } else {
+        embla.scrollNext();
+      }
+    }, 5200);
     return () => window.clearInterval(timer);
-  }, [embla, paused, reduceMotion, slideCount]);
+  }, [embla, reduceMotion, slideCount]);
 
   if (slideCount === 0) return null;
 
   return (
     <div
       className="relative w-full max-w-full min-w-0 overflow-hidden rounded-[1.75rem] border border-white/70 bg-white shadow-[0_1px_2px_rgba(10,45,75,0.06),0_36px_70px_-34px_rgba(10,60,100,0.45)]"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
     >
       <Carousel
         setApi={setEmbla}
@@ -123,20 +130,27 @@ export function HeroTourSlideshow() {
         </CarouselContent>
       </Carousel>
 
+      {/* The dot stays small, but the button around it is a finger-sized
+          target — a 6px dot is impossible to tap on a phone. */}
       {slideCount > 1 && (
-        <div className="absolute right-5 bottom-5 flex items-center gap-1.5">
+        <div className="absolute right-3 bottom-1 flex items-center">
           {slides.map((_, i) => (
             <button
               key={i}
               type="button"
               aria-label={`Show slide ${i + 1}`}
+              aria-current={i === active ? "true" : undefined}
               onClick={() => embla?.scrollTo(i)}
-              className={
-                i === active
-                  ? "h-1.5 w-6 rounded-full bg-white transition-all"
-                  : "h-1.5 w-1.5 rounded-full bg-white/50 transition-all hover:bg-white/80"
-              }
-            />
+              className="flex h-11 w-8 items-center justify-center"
+            >
+              <span
+                className={
+                  i === active
+                    ? "h-1.5 w-6 rounded-full bg-white transition-all"
+                    : "h-1.5 w-1.5 rounded-full bg-white/50 transition-all hover:bg-white/80"
+                }
+              />
+            </button>
           ))}
         </div>
       )}

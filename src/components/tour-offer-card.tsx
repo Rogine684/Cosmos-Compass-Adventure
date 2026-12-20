@@ -6,7 +6,9 @@ import {
   type Tour,
 } from "@/convex/tourCatalog";
 import { peso } from "@/lib/format";
+import { gateHref, HIDDEN_PRICE } from "@/lib/guest";
 import { tourGradient } from "@/lib/tour-theme";
+import { useAuth } from "@/hooks/use-auth";
 import { Link } from "react-router";
 import {
   ArrowUpRight,
@@ -23,12 +25,18 @@ import {
 export function TourOfferCard({ tour }: { tour: Tour }) {
   const priceIsFlat = isFlatPriceOffer(tour);
   const unit = priceIsFlat ? "per booking" : "per guest";
+  const { isAuthenticated } = useAuth();
+  // Guests can read the card; opening the full details or starting a booking
+  // sends them to the existing sign-in / registration portal first, and that
+  // portal brings them straight back to the page they picked.
+  const detailsHref = gateHref(isAuthenticated, `/tours/${tour.slug}`);
+  const bookHref = gateHref(isAuthenticated, `/book?tour=${tour.slug}`);
 
   return (
     <article className="group card-lift overflow-hidden rounded-3xl border border-border/70 bg-card shadow-sm">
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
         <Link
-          to={`/tours/${tour.slug}`}
+          to={detailsHref}
           className="relative block min-h-[150px] lg:min-h-full"
           aria-label={`Open ${tour.name}`}
         >
@@ -67,7 +75,16 @@ export function TourOfferCard({ tour }: { tour: Tour }) {
               <p className="text-[10px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
                 Price
               </p>
-              {tour.discountPrice != null && tour.discountPrice > 0 ? (
+              {tour.priceHidden ? (
+                <div className="mt-1">
+                  <p className="text-2xl font-semibold tracking-tight text-primary tabular-nums">
+                    {HIDDEN_PRICE}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">
+                    Sign in to see the price
+                  </p>
+                </div>
+              ) : tour.discountPrice != null && tour.discountPrice > 0 ? (
                 <div className="mt-1 space-y-1.5">
                   {/* Regular price, struck through in the oceanic blue, with
                       the red save badge beside it. */}
@@ -97,7 +114,7 @@ export function TourOfferCard({ tour }: { tour: Tour }) {
                   <p className="text-[11px] text-muted-foreground">{unit}</p>
                 </div>
               )}
-              {priceIsFlat && (
+              {priceIsFlat && !tour.priceHidden && (
                 <p className="text-[11px] text-muted-foreground">
                   for up to {flatPriceTravellerText(tour)}
                 </p>
@@ -136,13 +153,13 @@ export function TourOfferCard({ tour }: { tour: Tour }) {
               variant="outline"
               className="h-11 w-full rounded-full px-4 text-[12.5px]"
             >
-              <Link to={`/tours/${tour.slug}`}>View Details</Link>
+              <Link to={detailsHref}>View Details</Link>
             </Button>
             <Button
               asChild
               className="h-11 w-full gap-1.5 rounded-full px-4 text-[12.5px]"
             >
-              <Link to={`/book?tour=${tour.slug}`}>
+              <Link to={bookHref}>
                 Book Now
                 <ArrowUpRight className="size-3.5" />
               </Link>

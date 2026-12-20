@@ -24,7 +24,7 @@ import {
 
 export default function TourEditorPage() {
   const { slug = "" } = useParams<{ slug: string }>();
-  const tour = useQuery(api.tours.get, slug ? { slug } : "skip");
+  const tour = useQuery(api.tours.adminGet, slug ? { slug } : "skip");
 
   if (tour === undefined) {
     return (
@@ -197,7 +197,7 @@ function TourEditor({ tour }: { tour: Tour }) {
 
   const draft = useMemo(() => {
     let capacityNumber = Number(draftCapacity);
-    if (!Number.isInteger(capacityNumber) || capacityNumber < 1 || capacityNumber > 60) {
+    if (!Number.isInteger(capacityNumber) || capacityNumber < 1 || capacityNumber > 999) {
       capacityNumber = tour.capacity;
     } else if (capacityNumber === tour.capacity && draftCapacity.includes(String(tour.capacity))) {
       capacityNumber = tour.capacity;

@@ -2,7 +2,7 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { getTour } from "./tours";
-import { flatPriceGuestLimit, isFlatPriceOffer } from "./tourCatalog";
+import { bookingGuestLimit, isFlatPriceOffer } from "./tourCatalog";
 import { ROLES } from "./schema";
 import { notifyAdminDesk, notifyGuest } from "./notify";
 
@@ -105,10 +105,18 @@ export const create = mutation({
     const priceIsFlat = isFlatPriceOffer(tour);
     // A flat-price offer is sold for the whole group the operator set, so the
     // booking records the tour's capacity — never the guest's own count. Every
-    // other tour is priced per traveller and needs a valid count.
-    const maxGuests = flatPriceGuestLimit(tour);
-    if (!priceIsFlat && (!Number.isInteger(args.guests) || args.guests < 1)) {
-      throw new ConvexError("Please enter at least one traveller.");
+    // other tour is priced per traveller: the guest chooses the count, up to 999
+    // travellers on one booking.
+    const maxGuests = bookingGuestLimit(tour);
+    if (!priceIsFlat) {
+      if (!Number.isInteger(args.guests) || args.guests < 1) {
+        throw new ConvexError("Please enter at least one traveller.");
+      }
+      if (args.guests > maxGuests) {
+        throw new ConvexError(
+          `${tour.name} takes up to ${maxGuests} travellers per booking. Message Customer Service if you need a bigger group.`,
+        );
+      }
     }
     const guests = priceIsFlat ? maxGuests : args.guests;
     // A tour on promotion is booked at the promo price, so the discount the
@@ -160,17 +168,17 @@ export const create = mutation({
     await notifyGuest(ctx, {
       userId,
       type: "booking",
-      title: `Booking ${booking!.reference} received`,
-      body: `${tour.name} on ${args.date} at ${args.slot}. ${guests} guest${guests === 1 ? "" : "s"}. Total ${total} PHP.`,
+      title: `Booking received ✨ ${tour.name}`,
+      body: `${guests} guest${guests === 1 ? "" : "s"} on ${args.date} at ${args.slot} · ₱${total.toLocaleString("en-PH")} · Reference ${booking!.reference}. Our team is reviewing your reservation and will confirm it shortly.`,
       link: "/profile/bookings",
-      tag: `booking-${bookingId}`,
+      tag: `guest-booking-received-${bookingId}`,
     });
 
-    // The operations desk has to confirm every reservation, so it gets its own
-    // alert for each new booking.
+    // The operations desk gets its own alert with the details staff need to
+    // confirm the reservation — the guest's copy above is never sent to it.
     await notifyAdminDesk(ctx, {
-      title: `New booking ${booking!.reference} needs confirmation`,
-      body: `${fullName} booked ${tour.name} on ${args.date} at ${args.slot} for ${guests} guest${guests === 1 ? "" : "s"} (${total} PHP).${pickup ? ` Pickup: ${pickup}.` : ""}${dropoff ? ` Drop-off: ${dropoff}.` : ""}`,
+      title: `Admin · Confirm ${booking!.reference}`,
+      body: `${fullName} booked ${tour.name} on ${args.date} at ${args.slot} for ${guests} guest${guests === 1 ? "" : "s"} — ₱${total.toLocaleString("en-PH")}.${pickup ? ` Pickup: ${pickup}.` : ""}${dropoff ? ` Drop-off: ${dropoff}.` : ""} Open Bookings to confirm or reschedule.`,
       link: "/admin/bookings",
       tag: `admin-booking-${bookingId}`,
     });

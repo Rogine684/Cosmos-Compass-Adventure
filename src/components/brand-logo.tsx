@@ -30,7 +30,7 @@ export function BrandLogo({
 
   return (
     <img
-      src="/logo.svg"
+      src="/icons/icon-512.png?v=2"
       alt={label}
       className={cn("size-10 object-contain sm:size-11", className)}
     />

@@ -1,20 +1,21 @@
 import { describe, expect, test } from "vitest";
 import {
-  flatPriceGuestLimit,
+  bookingGuestLimit,
   flatPriceGroupLine,
   groupSizeLine,
   hasFixedTotalPrice,
   isFlatPriceOffer,
+  travellerLimit,
 } from "../src/convex/tourCatalog";
 
-// The live Cebu City Tour carries this capacity note from the old per-guest
+// The live Cebu City Tour carries this capacity note from its per-guest
 // pricing; it describes who the tour suits, not a traveller limit.
 const suitsEveryGroup = "Solo/Friends/Family/Partner";
 
 describe("flat-price offers", () => {
-  test("only the Cebu City Tour and the van rental are fixed by slug", () => {
-    expect(hasFixedTotalPrice("cebu-city")).toBe(true);
+  test("only the private van rental is fixed by slug", () => {
     expect(hasFixedTotalPrice("private-transport")).toBe(true);
+    expect(hasFixedTotalPrice("cebu-city")).toBe(false);
     expect(hasFixedTotalPrice("combo-package")).toBe(false);
     expect(hasFixedTotalPrice("moalboal")).toBe(false);
   });
@@ -31,27 +32,45 @@ describe("flat-price offers", () => {
     ).toBe(false);
   });
 
-  test("the price covers the tour's full capacity", () => {
-    expect(flatPriceGuestLimit({ capacity: 12 })).toBe(12);
-    expect(flatPriceGuestLimit({ capacity: 0 })).toBe(1);
+  test("the Cebu City Tour is priced per guest again", () => {
+    expect(
+      isFlatPriceOffer({ slug: "cebu-city", category: "City Tour/ Heritage" }),
+    ).toBe(false);
+  });
+
+  test("the tour's capacity is the number the operator set", () => {
+    expect(travellerLimit({ capacity: 12 })).toBe(12);
+    expect(travellerLimit({ capacity: 0 })).toBe(1);
     expect(flatPriceGroupLine({ capacity: 8 })).toBe("Up to 8 travellers");
   });
 
-  test("the group line never reads a capacity note as the traveller limit", () => {
-    const cebuCity = {
-      slug: "cebu-city",
-      category: "City Tour/ Heritage",
-      capacity: 12,
-      capacityLabel: suitsEveryGroup,
-    };
-
-    expect(groupSizeLine(cebuCity)).toBe("Up to 12 travellers");
-    expect(groupSizeLine({ ...cebuCity, capacity: 8 })).toBe(
-      "Up to 8 travellers",
-    );
+  test("a per-guest tour takes up to 999 travellers in one booking", () => {
+    expect(
+      bookingGuestLimit({
+        slug: "cebu-city",
+        category: "City Tour/ Heritage",
+        capacity: 12,
+      }),
+    ).toBe(999);
+    expect(bookingGuestLimit({ slug: "moalboal", capacity: 12 })).toBe(999);
+    expect(
+      bookingGuestLimit({
+        slug: "private-transport",
+        category: "Private Transportation",
+        capacity: 12,
+      }),
+    ).toBe(12);
   });
 
   test("a per-guest tour keeps the operator's own capacity note", () => {
+    expect(
+      groupSizeLine({
+        slug: "cebu-city",
+        category: "City Tour/ Heritage",
+        capacity: 12,
+        capacityLabel: suitsEveryGroup,
+      }),
+    ).toBe(suitsEveryGroup);
     expect(
       groupSizeLine({
         slug: "oslob",
@@ -67,5 +86,16 @@ describe("flat-price offers", () => {
         capacityLabel: "  ",
       }),
     ).toBe("Max 10 guests");
+  });
+
+  test("a flat-price offer states the travellers one price covers", () => {
+    expect(
+      groupSizeLine({
+        slug: "private-transport",
+        category: "Private Transportation",
+        capacity: 12,
+        capacityLabel: "12",
+      }),
+    ).toBe("Up to 12 travellers");
   });
 });

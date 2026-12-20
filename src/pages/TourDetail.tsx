@@ -4,20 +4,20 @@ import { TourOfferCard } from "@/components/tour-offer-card";
 import { Button } from "@/components/ui/button";
 import { api } from "@/convex/_generated/api";
 import {
-  TOURS,
   flatPriceTravellerText,
   groupSizeLine,
   isFlatPriceOffer,
-  isTourSlug,
 } from "@/convex/tourCatalog";
 import { longDate, peso, todayIso } from "@/lib/format";
 import { jumpToTop } from "@/lib/scroll";
 import { tourGradient } from "@/lib/tour-theme";
-import { useSafeQuery } from "@/hooks/use-safe-query";
+import { cn } from "@/lib/utils";
+import { useSafeQuery, useSafeQueryState } from "@/hooks/use-safe-query";
 import {
   ArrowRight,
   CalendarDays,
   Check,
+  ChevronDown,
   Clock3,
   CreditCard,
   MapPin,
@@ -26,8 +26,68 @@ import {
   X,
   Coffee,
 } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
+
+/**
+ * Pinned nudge for long tour pages. On a phone the highlights, inclusions and
+ * policies push the booking card far below the fold, so this pill points guests
+ * down to it and fades away as soon as the booking card comes into view (or the
+ * guest has scrolled past it). Every tour page renders it, including tours the
+ * owner adds later in the admin portal.
+ */
+function ScrollToBookPrompt({ enabled }: { enabled: boolean }) {
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    if (!enabled) {
+      setVisible(false);
+      return;
+    }
+    const target = document.getElementById("book-now");
+    if (!target) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        // Beyond the booking card, there is nothing below to scroll to.
+        const scrolledPast = entry.boundingClientRect.bottom < 0;
+        setVisible(!entry.isIntersecting && !scrolledPast);
+      },
+      { threshold: 0.2 },
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [enabled]);
+
+  if (!enabled) return null;
+
+  return (
+    <div
+      aria-hidden={!visible}
+      className={cn(
+        "pointer-events-none fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex justify-center px-4 transition-all duration-300 motion-reduce:transition-none lg:hidden",
+        visible ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0",
+      )}
+    >
+      <button
+        type="button"
+        tabIndex={visible ? 0 : -1}
+        onClick={() =>
+          document
+            .getElementById("book-now")
+            ?.scrollIntoView({ behavior: "smooth", block: "start" })
+        }
+        className={cn(
+          "pointer-events-auto inline-flex h-11 items-center gap-2 rounded-full bg-primary px-5 text-[12.5px] font-semibold text-primary-foreground shadow-[0_16px_34px_-12px_rgba(8,60,100,0.65)] ring-2 ring-white/70 transition-transform active:scale-95",
+          visible ? "pointer-events-auto" : "pointer-events-none",
+        )}
+      >
+        Scroll down to book
+        <ChevronDown className="size-4 animate-bounce motion-reduce:animate-none" />
+      </button>
+    </div>
+  );
+}
 
 type Block = {
   bring?: string;
@@ -191,13 +251,9 @@ function label(
 
 export default function TourDetail() {
   const { slug = "" } = useParams();
-  const fallback = isTourSlug(slug)
-    ? TOURS.find((t) => t.slug === slug)!
-    : null;
-  // Query every slug, not just the bundled ones, so tours added in the admin
-  // portal open here too. The bundled entry only seeds the first paint.
-  const tour =
-    useSafeQuery(api.tours.get, slug ? { slug } : "skip") ?? fallback;
+  // Only the live tour is read here: the bundled catalogue still carries the
+  // original prices, and the guest must see the price the admin set today.
+  const tourState = useSafeQueryState(api.tours.get, slug ? { slug } : "skip");
   // The same live list the guest homepage renders, so other offers show the
   // identical photos, prices and visibility there and here.
   const liveTours = useSafeQuery(api.tours.list);
@@ -208,6 +264,51 @@ export default function TourDetail() {
   useEffect(() => {
     jumpToTop();
   }, [slug]);
+
+  // A pending answer is not a missing tour: while the tour is still loading the
+  // guest sees a skeleton, never "Tour not found".
+  if (tourState.status === "pending") {
+    return (
+      <div className="flex min-h-screen flex-col bg-background">
+        <SiteHeader />
+        <main className="mx-auto w-full max-w-5xl flex-1 px-5 py-10 sm:px-8">
+          <div className="h-3 w-28 animate-pulse rounded-full bg-slate-200" />
+          <div className="mt-6 aspect-[16/9] w-full animate-pulse rounded-3xl bg-slate-100" />
+          <div className="mt-8 h-7 w-2/3 animate-pulse rounded-full bg-slate-200" />
+          <div className="mt-4 h-3 w-full animate-pulse rounded-full bg-slate-100" />
+          <div className="mt-2.5 h-3 w-11/12 animate-pulse rounded-full bg-slate-100" />
+          <div className="mt-2.5 h-3 w-9/12 animate-pulse rounded-full bg-slate-100" />
+        </main>
+        <SiteFooter />
+      </div>
+    );
+  }
+
+  if (tourState.status === "error") {
+    return (
+      <div className="flex min-h-screen flex-col bg-background">
+        <SiteHeader />
+        <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center px-5 py-24 text-center">
+          <h1 className="text-2xl font-bold tracking-tight text-[#08243d]">
+            We couldn&rsquo;t load this tour
+          </h1>
+          <p className="mt-2 text-sm text-slate-600">
+            Check your connection, then try again. Nothing you booked is
+            affected.
+          </p>
+          <Button
+            className="mt-6 h-10 rounded-full px-5"
+            onClick={() => window.location.reload()}
+          >
+            Reload
+          </Button>
+        </main>
+        <SiteFooter />
+      </div>
+    );
+  }
+
+  const tour = tourState.data;
 
   if (!tour) {
     return (
@@ -229,7 +330,7 @@ export default function TourDetail() {
     );
   }
 
-  const related = (liveTours ?? TOURS)
+  const related = (liveTours ?? [])
     .filter((item) => item.slug !== tour.slug && item.visible)
     .slice(0, 3);
 
@@ -407,7 +508,7 @@ export default function TourDetail() {
           </div>
 
           {/* Booking card */}
-          <aside className="lg:sticky lg:top-24">
+          <aside id="book-now" className="scroll-mt-24 lg:sticky lg:top-24">
             <div className="rounded-2xl border border-sky-100 bg-white p-5 shadow-[0_20px_44px_-28px_rgba(10,60,100,0.35)]">
               <p className="text-[10px] font-semibold tracking-[0.16em] text-slate-500 uppercase">
                 Price
@@ -514,6 +615,9 @@ export default function TourDetail() {
             </div>
           </aside>
         </div>
+
+        {/* Points guests on phones to the booking card above the long details. */}
+        <ScrollToBookPrompt enabled={tour.available} />
 
         {/* Other Tour Offer — the same offer cards the guest homepage shows, so
             photos, prices and availability never differ between the two. */}

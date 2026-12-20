@@ -31,3 +31,38 @@ export function useSafeQuery<Query extends FunctionReference<"query">>(
   }
   return undefined;
 }
+
+/**
+ * The same safe query, but with its loading state exposed. Pages that must tell
+ * "still loading" apart from "there is nothing here" use this so a slow
+ * connection never shows a not-found message before the answer arrives.
+ */
+export type SafeQueryState<T> =
+  | { status: "pending" }
+  | { status: "error" }
+  | { status: "success"; data: T };
+
+export function useSafeQueryState<Query extends FunctionReference<"query">>(
+  query: Query,
+  args?: FunctionArgs<Query> | "skip",
+): SafeQueryState<FunctionReturnType<Query>> {
+  const result = useQuery_experimental({
+    query,
+    args: args ?? ({} as FunctionArgs<Query>),
+    throwOnError: false,
+  });
+
+  if (result.status === "success") {
+    return {
+      status: "success",
+      data: result.data as FunctionReturnType<Query>,
+    };
+  }
+  if (result.status === "error") {
+    if (import.meta.env.DEV) {
+      console.warn(`[query] ${String(query)} failed:`, result.error.message);
+    }
+    return { status: "error" };
+  }
+  return { status: "pending" };
+}
